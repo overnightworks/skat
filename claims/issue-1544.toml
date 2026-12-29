@@ -1,8 +1,0 @@
-claim_id = "030dd4305add4ec88b567111ea1ce55d"
-agent = "Claude 0d050a5b-84a3-464c-8e5e-5f60501b5312"
-role = "builder"
-base = "0775dc7c3f5ea9bde6d6f53374a6f7db094d6e87"
-branch = "claude/issue-1544-the-page-tests-build-chairs-and-tables-t"
-scope = ["frontend/src/lib/abort.test.ts", "frontend/src/lib/auctionMarks.test.ts", "frontend/src/lib/cues.fixtures.ts", "frontend/src/lib/gameSheet.ts", "frontend/src/lib/giveUp.fixtures.ts", "frontend/src/lib/kontra.test.ts", "frontend/src/lib/openChair.test.ts", "frontend/src/lib/openChair.ts", "frontend/src/lib/playView.test.ts", "frontend/src/lib/pushView.fixtures.ts", "frontend/src/lib/ramschView.test.ts", "frontend/src/lib/result.fixtures.ts", "frontend/src/lib/series.fixtures.ts", "frontend/src/lib/table.fixtures.ts", "frontend/src/lib/tableSound.fixtures.ts", "frontend/src/lib/ui/ThrownEmotes.svelte.test.ts", "frontend/src/lib/wire.ts", "frontend/src/routes/(start)/tablesAgents.test.ts", "frontend/src/routes/(start)/tablesDeclaring.test.ts", "frontend/src/routes/(start)/tablesLabels.test.ts", "frontend/src/routes/(start)/tablesNudge.test.ts", "scripts/generate_wire.py", "tests/scripts/test_generate_wire.py"]
-opened_commit = "aa59257a9a1e1f6a159b38bc9d6246008fa1a95d"
-whole_reason = "One builder replaces the same hand-written chair in every file that has it; a file left out would keep the copy the item removes."
