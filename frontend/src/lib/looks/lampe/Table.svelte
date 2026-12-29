@@ -92,10 +92,10 @@
                 {:else if scene.declaringPlaque !== null}
                     {@const declaring = scene.declaringPlaque}
                     <span class="says">
-                        {#if declaring.declared !== undefined}
-                            <b class="named"><NamedLine sentence={declaring.declared} /></b>
-                        {:else if declaring.line !== null}
+                        {#if typeof declaring.line === "string"}
                             <b>{declaring.line}</b>
+                        {:else if declaring.line !== null}
+                            <b class="named"><NamedLine sentence={declaring.line} /></b>
                         {/if}
                         {#if declaring.bid !== null && declaring.line !== null}
                             <span class="by">{declaring.bid}</span>

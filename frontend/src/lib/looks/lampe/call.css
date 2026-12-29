@@ -185,7 +185,7 @@
 }
 
 [data-look="lampe"][data-framed="true"] .badge .says:not(.deal) :is(b:has(+ .by), .by),
-[data-look="lampe"][data-framed="true"] .top .summary > :is(.wait, .acting),
+[data-look="lampe"][data-framed="true"] .top .summary > .wait,
 [data-look="lampe"][data-framed="true"] .badge .named > span {
     overflow: hidden;
     text-overflow: ellipsis;

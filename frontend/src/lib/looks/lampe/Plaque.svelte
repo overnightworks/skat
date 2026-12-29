@@ -46,7 +46,7 @@
             </p>
         {/if}
         {#if summary.ramsch.acting !== null}
-            <p class="acting">{summary.ramsch.acting}</p>
+            <p class="acting named"><NamedLine sentence={summary.ramsch.acting} /></p>
         {/if}
     {/if}
     {#if summary.kontra !== null}

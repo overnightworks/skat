@@ -20,7 +20,7 @@ import { gameLabel, isSuitGame, type Sides, type Suit, type Table } from "../../
 export interface RamschSummary {
     readonly pushes: string | null;
     readonly factor: string | null;
-    readonly acting: string | null;
+    readonly acting: NamedSentence | null;
 }
 
 /** Both sides' card points of the tricks completed so far, with the names each side goes by for the viewer. */

@@ -89,7 +89,8 @@ export function decidingMarks(declaring: Declaring, seat: number, justWon: boole
 // While the hand waits for a sitter every viewer, the declarer too, reads the value over the wait.
 export type DecidingPlaque =
     | { kind: "won"; declared: NamedSentence }
-    | { kind: "choosing" | "discarding" | "waiting"; bid: string; line: string };
+    | { kind: "choosing" | "discarding"; bid: string; line: NamedSentence }
+    | { kind: "waiting"; bid: string; line: string };
 
 // Who plays the game at which bid; none while the declarer's chair is open or no bid is declared.
 export function namedDeclarerAndBid(table: Table): NamedSentence | null {
@@ -112,7 +113,7 @@ export function decidingPlaque(table: Table, justWon: boolean): DecidingPlaque |
     if (declarerStage(table) !== null || !name || declared === null) return null;
     if (declaring.stage === "choosing" && justWon) return { kind: "won", declared };
     const kind = declaring.stage === "choosing" ? "choosing" : "discarding";
-    return { kind, bid, line: words[kind === "choosing" ? "table.chooses" : "table.discards"]({ name }) };
+    return { kind, bid, line: namedSentence(words[kind === "choosing" ? "table.chooses" : "table.discards"], name) };
 }
 
 // The name the plaque waits for: the player on turn while they are away.

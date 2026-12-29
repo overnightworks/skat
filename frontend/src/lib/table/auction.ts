@@ -82,11 +82,12 @@ export interface AuctionScene {
 
 /** What the badge says while the declarer decides: the line that tells who decides, and the bid it is played at. */
 export interface DeclaringPlaque {
-    /** None for the declarer's own page, which reads the bid alone, and at the moment the auction ended, when `declared` says it. */
-    readonly line: string | null;
+    /**
+     * A sentence about the declarer comes parted at the name: who chooses or discards, and at the moment the auction
+     * ended who plays at which bid, said alone. None for the declarer's own page, which reads the bid alone.
+     */
+    readonly line: string | NamedSentence | null;
     readonly bid: string | null;
-    /** Who plays at which bid, said alone at the moment the auction ended. */
-    readonly declared?: NamedSentence;
 }
 
 const QUIET: ChairAuction = { word: null, out: false, waits: false, gives: false };
@@ -229,6 +230,6 @@ export function declaringPlaqueOf(table: Table, auctionWon: boolean): DeclaringP
         const bid = bidLineWhileDeclaring(table);
         return bid === null ? null : { line: null, bid };
     }
-    if (deciding.kind === "won") return { line: null, bid: null, declared: deciding.declared };
+    if (deciding.kind === "won") return { line: deciding.declared, bid: null };
     return { line: deciding.line, bid: deciding.bid };
 }

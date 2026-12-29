@@ -409,7 +409,11 @@ describe("what the others see while the declarer decides", () => {
                           name,
                       ),
                   }
-                : { kind, bid, line: words[`table.${kind === "choosing" ? "chooses" : "discards"}`]({ name }) };
+                : {
+                      kind,
+                      bid,
+                      line: namedSentence(words[`table.${kind === "choosing" ? "chooses" : "discards"}`], name),
+                  };
 
         it.each([
             {

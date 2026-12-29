@@ -32,7 +32,7 @@ from tests.e2e.support.call_frame import (
     table_url,
     wait_for_seats,
 )
-from tests.e2e.support.declaring import DeclaringTable, bid_value, bids, passes
+from tests.e2e.support.declaring import DeclaringTable, bid_value, bids, chooses, discards, passes
 from tests.e2e.support.hands import PlayingTable, deal_playing_table
 from tests.e2e.support.kontra import (
     FIRST_CARD_OPTIONS,
@@ -44,6 +44,7 @@ from tests.e2e.support.kontra import (
 )
 from tests.e2e.support.listening_agent import ListeningAgent
 from tests.e2e.support.people import DESKTOP, FORM_FACTORS, PHONE
+from tests.e2e.support.ramsch_stage import RamschStageTable
 from tests.e2e.support.table_menu import open_table_menu
 from tests.e2e.support.tables import (
     call_through_the_api,
@@ -146,7 +147,7 @@ MARK_THE_RINGS = f"""table => {{
 }}"""
 # What the header's badge says, read word by word: a name in it stands on one line and may be cut at its end, where an
 # ellipsis says so, and every other word, number and the points' bar stands whole in the badge and in each box that
-# clips it. The line of who chooses or puts back is one text, whose words after the name give way with it.
+# clips it.
 BADGE_FAULTS = """(badge, names) => {
     const holds = (box, inner) => inner.left >= box.left - 1 && inner.right <= box.right + 1
         && (inner.top + inner.bottom) / 2 >= box.top && (inner.top + inner.bottom) / 2 <= box.bottom
@@ -180,10 +181,9 @@ BADGE_FAULTS = """(badge, names) => {
                 faults.push(`${said.slice(at, at + length)} is cut with no ellipsis`)
             }
         }
-        const givesWay = named.length > 0 && text.parentElement.matches('.says b')
         for (const word of said.matchAll(/\\S+/g)) {
             const inName = named.some(([at, length]) => word.index < at + length && word.index + word[0].length > at)
-            if (inName || givesWay) continue
+            if (inName) continue
             const around = boxes(text.parentElement)
             const rects = rectsOf(word.index, word.index + word[0].length)
             if (rects.length === 0 || !rects.every(rect => around.every(box => holds(box, rect)))) {
@@ -561,6 +561,9 @@ def test_the_badge_lies_in_no_window_and_cuts_nothing_but_long_names_in_the_auct
         expect(frame.locator(".badge .says")).to_contain_text(bidder)
         expect_the_badge_to_cut_nothing_but_names(page, frame, held=True)
         page.clock.resume()  # The clock is the watcher's whole context's, which the next tab keeps.
+    with in_a_call(table.watcher, browser_coverage, framing_server, table.id, page_errors) as (page, frame):
+        expect(frame.locator(".badge .says")).to_contain_text(chooses(bidder))
+        expect_the_badge_to_cut_nothing_but_names(page, frame)
     version = table.answer_to(table.middlehand)["version"]
     send(table.middlehand, table, TABLE_DECLARING_TAKE_SUFFIX, {"version": version})
 
@@ -570,6 +573,34 @@ def test_the_badge_lies_in_no_window_and_cuts_nothing_but_long_names_in_the_auct
             expect(says).to_contain_text(bid_value(VALID_BIDS[0]))
             place_every_seat(page)
             expect_nothing_of_skat_in_a_window(page, frame, shots_in(output_path), state)
+            expect_the_badge_to_cut_nothing_but_names(page, frame)
+    assert page_errors == []
+
+
+def test_the_badge_of_a_ramsch_cuts_nothing_but_the_long_name_of_who_chooses_or_discards(
+    open_person: Callable[..., Page],
+    member_of: Callable[[Page], SignedInMember],
+    framing_server: RunningServer,
+    browser_coverage: BrowserCoverage,
+    page_errors: list[str],
+) -> None:
+    table = RamschStageTable(
+        open_person,
+        framing_server,
+        member_of,
+        page_errors,
+        {**PHONE, "server": framing_server},
+        rule="jacks-stay",
+        console=False,
+        names=OVERLONG_NAMES,
+    )
+    table_id = table.api_path.rsplit("/", 1)[1]
+    forehand = table.name_of("forehand")
+    for sentence in (chooses, discards):
+        if sentence is discards:
+            table.take("forehand")
+        with in_a_call(table.watcher, browser_coverage, framing_server, table_id, page_errors) as (page, frame):
+            expect(frame.locator(".summary .acting")).to_contain_text(sentence(forehand))
             expect_the_badge_to_cut_nothing_but_names(page, frame)
     assert page_errors == []
 

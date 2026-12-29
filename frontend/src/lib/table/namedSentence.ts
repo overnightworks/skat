@@ -15,3 +15,8 @@ export function namedSentence(sentence: (gaps: { readonly name: string }) => str
     const [before, after] = sentence({ name: NAME_GAP }).split(NAME_GAP) as [string, string];
     return { before, name, after };
 }
+
+/** A sentence as one text, for a box that does not set its name apart. */
+export function sentenceText(sentence: string | NamedSentence): string {
+    return typeof sentence === "string" ? sentence : `${sentence.before}${sentence.name}${sentence.after}`;
+}
