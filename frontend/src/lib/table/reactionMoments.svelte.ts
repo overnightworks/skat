@@ -5,7 +5,7 @@ import { spokenName, spokenOf, type Thrown } from "../../routes/(start)/reaction
 import type { Table } from "../../routes/(start)/tables.ts";
 import { boxAt, placeAt, TABLE, type Anchor } from "./anchors.ts";
 import { lieOf, timelineOf, type AnimationSpec, type Measured, type Shaken } from "./animation.ts";
-import { markedAt, playAt, shakeAt, type Ending } from "./moments.ts";
+import { markedAt, playAt, rest, shakeAt, type Ending } from "./moments.ts";
 import type { Emote } from "./scene.ts";
 
 /** What the reactions' moment reads of the page, each as it stands when it is asked. */
@@ -143,8 +143,7 @@ export function reactionMoments(readings: ReactionReadings): ReactionTalk {
     $effect(() => {
         const set = readings.motion();
         const stays = (played: number): boolean => seen.some(({ thrown }) => thrown.number === played);
-        for (const { number, endings } of playing)
-            if (set === undefined || !stays(number)) for (const end of endings.splice(0)) end();
+        for (const { number, endings } of playing) if (set === undefined || !stays(number)) rest(endings);
         playing = playing.filter(({ number }) => stays(number));
         for (const { thrown, seed } of seen) {
             const spec = specOf(thrown);

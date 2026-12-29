@@ -7,7 +7,7 @@ import { includesCard, type Card } from "../../routes/(start)/tables.ts";
 import { placeAt, type Anchor } from "./anchors.ts";
 import type { HeldPlaceBefore } from "./heldPlaces.svelte.ts";
 import { letGoPlaceOf } from "./letGo.ts";
-import { markedAt, playAt, playPartsAt, type Ending } from "./moments.ts";
+import { markedAt, playAt, playPartsAt, together, type Ending } from "./moments.ts";
 import type { FeltCard, TrickScene } from "./trick.ts";
 
 /** What the trick's moments read of the page, each as it stands when it is asked. */
@@ -132,13 +132,10 @@ function gathering({ trick, sweepingTo, motion }: TrickReadings): void {
             middle: middleOf(lie),
             pile: measured(top),
         });
-        const endings = [
+        return together([
             ...slots.map((slot, index) => playPartsAt(slot, tracks.cards[index] as CardTracks, seconds, HELD)),
             playAt(top, tracks.pile, seconds, HELD),
-        ];
-        return () => {
-            for (const end of endings) end();
-        };
+        ]);
     }
 
     $effect(() => {

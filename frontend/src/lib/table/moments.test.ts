@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Pose } from "#lib/takt/timeline.ts";
-import { drawnAt, laidAt, mark, playingOn, playOut, takeAllAway } from "./anchors.fixtures.ts";
+import { drawnAt, laidAt, mark, playingOn, playOut, takeAllAway, type Drawn } from "./anchors.fixtures.ts";
 import { TABLE, type Anchor } from "./anchors.ts";
-import { markedAt, playAt, playPartsAt, shakeAt } from "./moments.ts";
+import { markedAt, playAt, playPartsAt, rest, shakeAt, together, type Ending } from "./moments.ts";
 
 const SLOT: Anchor = { role: "trick-slot", seat: 1 };
 const TOP: Anchor = { role: "pile", seat: 1 };
@@ -128,17 +128,25 @@ describe("a play that adds", () => {
 
         expect(table.playing.map(({ adds }) => adds)).toEqual([true, true]);
     });
+});
 
-    it("ends only the animations it started, never another on its place nor one inside it", () => {
+describe("how a play ends", () => {
+    const shakes = (): Pose => ({ ...POSE, x: 0, y: 3 });
+    const COMPOSITED = [
+        { played: "one that takes its place's motion over", composite: "replace" },
+        { played: "one that adds to it", composite: "add" },
+    ] as const;
+
+    it.each(COMPOSITED)("is the animation it started alone where it ends alone: $played", ({ composite }) => {
         const table = drawnAt(PLACE);
         const laid = laidAt(SLOT, PLACE);
         table.append(laid.card);
         mark(table, TABLE);
         playPartsAt(SLOT, { card: moves }, 0.5);
-        const other = playAt(TABLE, shakes, 0.2, { composite: "add" });
+        const other = playAt(TABLE, shakes, 0.2, { composite, endsAlone: true });
         const first = table.playing[0];
 
-        const end = playAt(TABLE, shakes, 0.2, { composite: "add" });
+        const end = playAt(TABLE, shakes, 0.2, { composite, endsAlone: true });
         end();
 
         expect(table.playing).toEqual([first]);
@@ -148,18 +156,88 @@ describe("a play that adds", () => {
         expect(laid.card.playing).toHaveLength(1);
     });
 
-    it("lets a play that takes its place's motion over end everything on the place and inside it", () => {
+    it.each(COMPOSITED)("is everything on the place and inside it unless it ends alone: $played", ({ composite }) => {
         const table = drawnAt(PLACE);
         const laid = laidAt(SLOT, PLACE);
         table.append(laid.card);
         mark(table, TABLE);
         playPartsAt(SLOT, { card: moves }, 0.5);
 
-        const end = playAt(TABLE, shakes, 0.2);
+        const end = playAt(TABLE, shakes, 0.2, { composite });
         end();
 
         expect(table.playing).toEqual([]);
         expect(laid.card.playing).toEqual([]);
+    });
+});
+
+describe("endings that let places rest", () => {
+    // What the drawn things are asked and told to cancel, in the order it happens.
+    function callsOn(...drawn: readonly Drawn[]): string[] {
+        const calls: string[] = [];
+        for (const element of drawn) {
+            const ask = element.getAnimations.bind(element);
+            element.getAnimations = (options) => {
+                calls.push("asked");
+                return ask(options).map(
+                    (animation) =>
+                        ({
+                            cancel: () => {
+                                calls.push("cancelled");
+                                animation.cancel();
+                            },
+                        }) as Animation,
+                );
+            };
+        }
+        return calls;
+    }
+
+    const held = (anchor: Anchor, tracks: Parameters<typeof playPartsAt>[1]): Ending =>
+        playPartsAt(anchor, tracks, 0.5, { stays: true });
+
+    it("ask every part of one ending before the first play is cancelled", () => {
+        const laid = laidAt(SLOT, PLACE);
+        const end = held(SLOT, { card: moves, name: shows });
+        const calls = callsOn(laid.card, laid.name);
+
+        end();
+
+        expect(calls).toEqual(["asked", "asked", "cancelled", "cancelled"]);
+    });
+
+    it.each([
+        {
+            made: "made one",
+            end: (endings: Ending[]) => {
+                together(endings)();
+            },
+        },
+        { made: "let rest as a list", end: rest },
+    ])("ask every place of several endings before the first play is cancelled or wait called off: $made", ({ end }) => {
+        const slot = laidAt(SLOT, PLACE);
+        const top = laidAt(TOP, PLACE);
+        const endings = [held(SLOT, { card: moves }), held(TOP, { card: moves })];
+        const calls = callsOn(slot.card, top.card);
+
+        end([
+            ...endings,
+            () => {
+                calls.push("called off");
+            },
+        ]);
+
+        expect(calls).toEqual(["asked", "asked", "cancelled", "cancelled", "called off"]);
+        expect([...slot.card.playing, ...top.card.playing]).toEqual([]);
+    });
+
+    it("are gone from a list once it is let rest", () => {
+        laidAt(SLOT, PLACE);
+        const playing = [held(SLOT, { card: moves })];
+
+        rest(playing);
+
+        expect(playing).toEqual([]);
     });
 });
 

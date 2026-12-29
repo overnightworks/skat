@@ -50,9 +50,13 @@ export interface Playing {
     readonly composite?: "replace" | "add";
 }
 
+/** What plays on an element and on everything in it. */
+export const whatPlaysOn = (element: Pick<Element, "getAnimations">): Animation[] =>
+    element.getAnimations({ subtree: true });
+
 /** Ends what still plays on an element and on everything in it, so each part rests where the stylesheet puts it. */
 export function letRest(element: Pick<Element, "getAnimations">): void {
-    for (const played of element.getAnimations({ subtree: true })) played.cancel();
+    for (const played of whatPlaysOn(element)) played.cancel();
 }
 
 // A part that waits for its start is drawn by its track's first look meanwhile, which only a fill backwards does; one

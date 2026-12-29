@@ -4,7 +4,7 @@ import type { MotionSet } from "#lib/motionSets.ts";
 import type { Table } from "../../routes/(start)/tables.ts";
 import { boxAt, TABLE, type Anchor } from "./anchors.ts";
 import { joltsOf, movedOf, type ChairMomentSpec, type ChairMomentSpecs, type Shaken } from "./animation.ts";
-import { markedAt, playPartsAt, shakeAt, type Ending, type Shaking } from "./moments.ts";
+import { markedAt, playPartsAt, rest, shakeAt, type Ending, type Shaking } from "./moments.ts";
 import type { ChairScene } from "./scene.ts";
 
 /** What the chairs' moments read of the page, each as it stands when it is asked. */
@@ -54,10 +54,6 @@ function play(
     );
     return [...moved, ...shaken, ...hopped];
 }
-
-const rest = (playing: Ending[]): void => {
-    for (const end of playing.splice(0)) end();
-};
 
 const wordStands = (table: Table): boolean => (table.hand?.playing?.kontra?.said.length ?? 0) > 0;
 

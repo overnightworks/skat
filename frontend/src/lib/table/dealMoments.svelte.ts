@@ -12,7 +12,7 @@ import {
 import type { Place } from "#lib/takt/timeline.ts";
 import type { Card } from "../../routes/(start)/tables.ts";
 import { placeAt, type Anchor } from "./anchors.ts";
-import { markedAt, playPartsAt, type Ending, type PartTracks } from "./moments.ts";
+import { markedAt, playPartsAt, rest, type Ending, type PartTracks } from "./moments.ts";
 import type { ChairScene } from "./scene.ts";
 
 /** What the deal's moment reads of the page, each as it stands when it is asked. */
@@ -123,10 +123,6 @@ interface Played {
     readonly playing: Ending[];
 }
 
-function rest(playing: Ending[]): void {
-    for (const end of playing.splice(0)) end();
-}
-
 // The viewer's own cards, lying face down where they landed, turn over and sort. That is played two frames after their
 // flights, since the wait for it starts inside a frame's callback; each card waits beneath its flight, which stays in
 // effect until the card turns.
@@ -164,12 +160,11 @@ function fly(deal: Played): void {
 }
 
 // The hand is drawn in this frame: each card is kept unseen where it rests until its flight is played. A hold ends
-// alone, as a play that adds does: an ending that lets the whole place rest asks the page what plays in it, card by
-// card, and each such question after an ending makes the page work its styles out anew.
+// alone: it hides its card and ends nothing else that plays there.
 function hold(deal: Played): void {
     const { readings, set, game, playing } = deal;
     for (const { anchor } of laidOut(readings, set, game))
-        playing.push(playPartsAt(anchor, UNSEEN, 0, { stays: true, composite: "add" }));
+        playing.push(playPartsAt(anchor, UNSEEN, 0, { stays: true, endsAlone: true }));
     const flies = afterTheFrame(() => {
         fly(deal);
     });
