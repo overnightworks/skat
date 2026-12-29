@@ -5,6 +5,7 @@ tries again; a deal, which acts on who is listed, tries again when the read fail
 import asyncio
 import threading
 
+import anyio
 import pytest
 from logline.testing import captured
 
@@ -197,23 +198,61 @@ class TestAStalledRoster:
 
 
 class TestTheCloseOfAStream:
-    def test_ends_its_lease_and_stores_the_leave_though_the_closing_task_is_cancelled_meanwhile(
-        self, holding, leases, holds
+    @pytest.mark.parametrize("cancellations", [0, 1, 3], ids=["uncancelled", "cancelled once", "cancelled often"])
+    @pytest.mark.parametrize(
+        "failure", [None, ConnectionError("redis is unreachable")], ids=["ending its lease", "failing to end its lease"]
+    )
+    def test_runs_to_its_end_and_raises_its_failure_before_the_cancellation(
+        self, holding, leases, holds, cancellations, failure
     ):
         async def scenario():
             subscription = await holding.subscribe(TABLE, "anna", lambda: None)
             leases.ending_gate = asyncio.Event()
+            leases.ending_fails = [] if failure is None else [failure]
             closing = asyncio.create_task(holding.close(subscription))
             await asyncio.sleep(0)
-            closing.cancel()
-            await asyncio.sleep(0)
+            for _ in range(cancellations):
+                closing.cancel()
+                await asyncio.sleep(0)
+            assert not closing.done()
             leases.ending_gate.set()
-            with pytest.raises(asyncio.CancelledError):
+            expected = type(failure) if failure else asyncio.CancelledError if cancellations else None
+            if expected is None:
                 await closing
+            else:
+                with pytest.raises(expected):
+                    await closing
 
         run(scenario())
 
-        assert (leases.holders, holds.left) == ([], [(TABLE, "anna")])
+        assert holds.left == [(TABLE, "anna")]
+        assert len(leases.holders) == (0 if failure is None else 1)
+
+    def test_leaves_once_its_lease_has_ended_though_its_cancel_scope_cancels_at_every_step(self, holding, leases):
+        async def scenario():
+            subscription = await holding.subscribe(TABLE, "anna", lambda: None)
+            leases.ending_gate = asyncio.Event()
+            dropped, unreached = anyio.CancelScope(), anyio.CancelScope()
+
+            async def closing_in_a_cancelled_scope():
+                with dropped, unreached:
+                    dropped.cancel()
+                    await holding.close(subscription)
+
+            closing = asyncio.create_task(closing_in_a_cancelled_scope())
+            for _ in range(20):
+                await asyncio.sleep(0)
+            assert not closing.done()
+            leases.ending_gate.set()
+            for _ in range(20):
+                await asyncio.sleep(0)
+            left = closing.done() and not leases.holders
+            # Stops the redelivery, so that a helper that never leaves still ends the test.
+            unreached.shield = True
+            await closing
+            return left
+
+        assert run(scenario())
 
     def test_closing_twice_changes_nothing_the_second_time(self, holding, wakes, time):
         connect(holding, TABLE, "ben", lambda: None)

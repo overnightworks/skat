@@ -253,6 +253,10 @@ class TestServerSettings:
             "postgresql://skat@postgres/skat?passfile=",
             "postgresql://skat@postgres/skat?service=x",
             "postgresql://skat@postgres/skat?sslpassword=pw-of-the-test_1",
+            "postgresql://skat@postgres/skat?",
+            "postgresql://skat@postgres/skat?&",
+            "postgresql://sk?at@postgres/skat",
+            "postgresql://skat@postgres/skat?\n",
             "postgresql://skat:pw-of-the-test_1@postgres\uff0f/skat",
             "mysql://skat@postgres/skat",
             "not-a-url-pw-of-the-test_1",
@@ -272,6 +276,10 @@ class TestServerSettings:
             sign_in_settings(database_url=url)
         assert url not in str(refusal.value)
         assert "pw-of-the-test_1" not in str(refusal.value)
+
+    @pytest.mark.parametrize("url", ["postgresql://skat@postgres/skat", "postgresql://sk%3Fat@postgres/skat"])
+    def test_database_url_without_password_or_question_mark_is_kept_verbatim(self, sign_in_settings, url):
+        assert sign_in_settings(database_url=url).settings.database_url == url
 
     @pytest.mark.parametrize(
         "url",

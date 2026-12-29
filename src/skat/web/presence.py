@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from functools import partial
 from typing import TYPE_CHECKING, Final, NoReturn
 
+import anyio
 import structlog
 from agents.mcp_server import MemberLeases
 from agents.member import MemberFacts
@@ -68,17 +69,22 @@ class Subscription:
 
 
 async def _finished_despite_cancellation(work: Coroutine[object, object, None]) -> None:
-    """Run `work` to its end however often the caller is cancelled, then propagate the cancellation."""
+    """Run `work` to its end however often the caller is cancelled; its failure outranks the cancellation."""
     task = asyncio.ensure_future(work)
-    cancellation: asyncio.CancelledError | None = None
-    while not task.done():
-        try:
-            await asyncio.wait((task,))
-        except asyncio.CancelledError as cancelled:  # NOSONAR(S7497) re-raised once the work ends
-            cancellation = cancelled
+    await _ended(task)
     task.result()
-    if cancellation is not None:
-        raise cancellation
+
+
+async def _ended(task: asyncio.Future[None]) -> None:
+    """Wait for the task's end; a cancellation meanwhile waits on and is raised again once the task has ended."""
+    try:
+        await asyncio.wait((task,))
+    except asyncio.CancelledError:
+        # An anyio cancel scope cancels again at every step of the loop, which would recurse here without end.
+        with anyio.CancelScope(shield=True):
+            await _ended(task)
+        task.result()
+        raise
 
 
 type StandingSignal = Callable[[str, str], Awaitable[None]]
