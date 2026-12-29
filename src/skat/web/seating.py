@@ -57,7 +57,7 @@ class SitDownRequest(CommandRequest):
     seat: Annotated[int, Field(strict=True, ge=1, le=CHAIRS_PER_TABLE)]
 
 
-async def _free_chair(presence: Presence, answer: TableAnswer) -> None:  # NOSONAR(S7503) AfterAnswer is awaited
+def _free_chair(presence: Presence, answer: TableAnswer) -> None:
     presence.chair_freed(answer.id)
 
 

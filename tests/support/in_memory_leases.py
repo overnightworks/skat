@@ -1,5 +1,6 @@
 import asyncio
 import threading
+from contextlib import AbstractAsyncContextManager
 from typing import TYPE_CHECKING
 
 from tandem import Due, Hold, Lapse, Roster, StoreError
@@ -9,14 +10,14 @@ if TYPE_CHECKING:
     from datetime import timedelta
 
 
-class HeldLease:
+class HeldLease(AbstractAsyncContextManager[Hold]):
     """`kept`'s block: the holder is live from its entry to its exit, which no generator's shutdown can end early."""
 
     def __init__(self, leases: InMemoryLeases, holder: str) -> None:
         self._leases = leases
         self._holder = holder
 
-    async def __aenter__(self) -> Hold:  # NOSONAR(S7503) tandem's `kept` is async
+    async def __aenter__(self) -> Hold:
         if self._leases.starting_fails:
             raise self._leases.starting_fails.pop(0)
         self._leases.holders.append(self._holder)

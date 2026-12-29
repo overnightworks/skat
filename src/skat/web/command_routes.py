@@ -14,7 +14,8 @@ if TYPE_CHECKING:
     from skat.table.service import TableService
     from skat.web.presence import Presence
 
-type AfterAnswer = Callable[[Presence, TableAnswer], Awaitable[None]]
+# A step with nothing to wait for is a plain function and hands back None.
+type AfterAnswer = Callable[[Presence, TableAnswer], Awaitable[None] | None]
 
 
 class RouteAdder(Protocol):
@@ -50,7 +51,9 @@ class CommandRoute[C: AddressedCommand, R: BaseModel]:
                 response,
             )
             if self.then is not None and isinstance(answer, TableAnswer):
-                await self.then(presence, answer)
+                pending = self.then(presence, answer)
+                if pending is not None:
+                    await pending
             return answer
 
         router.add_api_route(

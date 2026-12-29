@@ -200,7 +200,7 @@ def test_every_column_whose_values_a_check_lists_has_an_admission_at_head(engine
 
 
 def _git(*arguments: str) -> str:
-    finished = subprocess.run(  # noqa: S603 - git with the test's own arguments
+    finished = subprocess.run(
         ["git", *arguments],
         cwd=MIGRATIONS_DIRECTORY,
         capture_output=True,

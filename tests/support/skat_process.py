@@ -70,7 +70,7 @@ def migrate_as_release(environment: Mapping[str, str], source: Path) -> str:
     # Coverage's subprocess patch hands a child its settings in this variable; without it the floor counts none of
     # the lines a migration runs. A `skat serve` ends by a signal and saves no measurement, so it gets none.
     measurement = {name: value for name, value in os.environ.items() if name == "COVERAGE_PROCESS_CONFIG"}
-    finished = subprocess.run(  # noqa: S603 - the interpreter and the fixed program text are the test's own
+    finished = subprocess.run(
         [sys.executable, "-c", MIGRATE],
         env={**_process_environment(environment, source), **measurement},
         cwd=REPOSITORY,
@@ -87,7 +87,7 @@ def spawned_interpreter(
     arguments: Sequence[str], *, environment: Mapping[str, str], output: int | IO[bytes]
 ) -> subprocess.Popen[bytes]:
     """The interpreter running the tests, started on `arguments` in the repository, both its streams in `output`."""
-    return subprocess.Popen(  # noqa: S603 - the interpreter running the tests with a test's own arguments
+    return subprocess.Popen(
         [sys.executable, *arguments], env=environment, cwd=REPOSITORY, stdout=output, stderr=subprocess.STDOUT
     )
 

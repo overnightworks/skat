@@ -9,6 +9,7 @@ from skat.table.reacting import (
     REACTION_SHOWN_SECONDS,
     REACTION_WINDOW_SECONDS,
     REACTIONS_PER_WINDOW,
+    ReactionLog,
     Thrown,
 )
 
@@ -16,7 +17,7 @@ if TYPE_CHECKING:
     from collections.abc import Callable
 
 
-class InMemoryReactionLog:
+class InMemoryReactionLog(ReactionLog):
     """Shared reaction log in process memory for unit tests on a controllable clock."""
 
     def __init__(self, clock: Callable[[], float] = time.monotonic) -> None:
@@ -25,9 +26,7 @@ class InMemoryReactionLog:
         self._numbers: dict[str, int] = {}
         self._people: dict[str, deque[float]] = {}
 
-    async def throw(  # NOSONAR(S7503) ReactionLog port is async
-        self, table_id: str, account_id: str, reaction: str, by_seat: int | None
-    ) -> int | None:
+    async def throw(self, table_id: str, account_id: str, reaction: str, by_seat: int | None) -> int | None:
         now = self._clock()
         recent = self._people.setdefault(account_id, deque())
         while recent and now - recent[0] >= REACTION_WINDOW_SECONDS:
@@ -41,7 +40,7 @@ class InMemoryReactionLog:
         shown.append((now, Thrown(number=number, reaction=reaction, by_seat=by_seat)))
         return number
 
-    async def shown(self, table_id: str) -> tuple[Thrown, ...]:  # NOSONAR(S7503) ReactionLog port is async
+    async def shown(self, table_id: str) -> tuple[Thrown, ...]:
         now = self._clock()
         return tuple(
             thrown for thrown_at, thrown in self._tables.get(table_id, ()) if now - thrown_at < REACTION_SHOWN_SECONDS

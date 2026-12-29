@@ -1,4 +1,3 @@
-# ruff: noqa: T201 - this script's job is to report each recording it makes
 """Record the voice: one recording per voice catalog key and language, shipped under frontend/src/lib/voice.
 
 The fleet's speech service speaks each text in Qwen3-TTS's `ryan`; ffmpeg trims the silence around it, this script
@@ -126,7 +125,7 @@ def speak(service: Service, line: SpokenLine) -> bytes:
 def ffmpeg(audio: bytes, *arguments: str) -> bytes:
     """What ffmpeg writes for the audio given on its input."""
     executable = shutil.which("ffmpeg") or sys.exit("record_voice: ffmpeg is not on the path")
-    done = subprocess.run(  # noqa: S603 - fixed arguments and the audio goes through the pipe
+    done = subprocess.run(
         [executable, "-v", "error", "-i", "pipe:0", *arguments, "pipe:1"],
         input=audio,
         capture_output=True,

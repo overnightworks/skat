@@ -1,4 +1,3 @@
-# ruff: noqa: T201 - this script's one job is to print the verdict of the check
 """Fail when the migrations since the newest release tag break the contraction order.
 
 Git says which revision files that tag held; `skat.store.migrate` holds the rule.
@@ -29,7 +28,7 @@ REVISION_LINE = re.compile(r"^revision\s*=\s*[\"'](\w+)[\"']", re.MULTILINE)
 
 def _git(repository: Path, *arguments: str) -> str:
     executable = shutil.which("git") or sys.exit("check_contraction_order: git is not on the path")
-    return subprocess.run(  # noqa: S603 - git with fixed arguments and a tag name git listed
+    return subprocess.run(
         [executable, "-C", str(repository), *arguments],
         check=True,
         capture_output=True,

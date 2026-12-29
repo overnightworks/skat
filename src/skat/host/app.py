@@ -136,10 +136,6 @@ STANDARD_CLOCKS: Final = Clocks()
 log = structlog.get_logger()
 
 
-async def _always_ready() -> bool:  # NOSONAR(S7503) the database_ready port is awaited
-    return True
-
-
 def end_with_sigterm() -> None:
     """Ask the server to stop as an orchestrator does, which ends its streams and lets the platform restart it."""
     signal.raise_signal(signal.SIGTERM)
@@ -393,7 +389,7 @@ def _include_edge_routers(
     settings: ServerSettings,
     tables: TableService,
     pages: BuiltPages,
-    database_ready: Callable[[], Awaitable[bool]],
+    database_ready: Callable[[], Awaitable[bool]] | None,
     pod_alive: Callable[[], bool],
 ) -> None:
     app.include_router(create_router(pages, database_ready, pod_alive))
@@ -677,7 +673,7 @@ def create_app(
     heartbeat_seconds: float = STREAM_HEARTBEAT_SECONDS,
     clocks: Clocks = STANDARD_CLOCKS,
     rounds: ServerRounds = STANDARD_ROUNDS,
-    database_ready: Callable[[], Awaitable[bool]] = _always_ready,
+    database_ready: Callable[[], Awaitable[bool]] | None = None,
 ) -> FastAPI:
     sign_in_configs = build_sign_in_configs(settings, pods.rate_limits, issuer_calls, clocks.wall)
     pages = load_built_pages(page_build)
