@@ -280,8 +280,11 @@ def expect_the_badge_to_cut_nothing_but_names(page: Page, frame: Frame, *, held:
     assert faults == {}
 
 
-def expect_the_skat_off_every_waited_key(page: Page, frame: Frame, shots: Path, state: str) -> None:
-    """The face-down skat is painted over no key of the panel which the table waits for."""
+def expect_the_skat_off_every_waited_key(
+    page: Page, frame: Frame, shots: Path, state: str, *, seen_above_the_panel: bool = False
+) -> None:
+    """The face-down skat is painted over no key of the panel which the table waits for. Where the panel leaves a part
+    of the skat free, `seen_above_the_panel`, nothing is painted over the top of its cards."""
     place_every_seat(page)
     expect(frame.locator(".skat-card")).to_have_count(2)
     # Taps pass through the skat, so only for this reading does a hit test see where its cards are painted.
@@ -291,6 +294,8 @@ def expect_the_skat_off_every_waited_key(page: Page, frame: Frame, shots: Path, 
         for down in (0.1, 0.5, 0.9):
             under = lain_over(frame, ".declare button", across=(0.1, 0.25, 0.5, 0.75, 0.9), down=down)
             assert under == [], f"{state} at {width}x{height}, {down} down"
+        if seen_above_the_panel:
+            assert lain_over(frame, ".skat-card", across=(0.5,), down=0.1) == [], f"{state} at {width}x{height}"
 
 
 def rings_of(frame: Frame) -> list[dict[str, Any]]:
@@ -851,7 +856,7 @@ def test_the_skat_lies_on_no_key_the_declarer_is_waited_for(
     step(table.forehand, table, AuctionAction.PASS)
     step(table.rearhand, table, AuctionAction.PASS)
     with in_a_call(declarer, browser_coverage, framing_server, table.id, page_errors) as (page, frame):
-        expect_the_skat_off_every_waited_key(page, frame, shots, "choosing")
+        expect_the_skat_off_every_waited_key(page, frame, shots, "choosing", seen_above_the_panel=True)
         # Every announcement of a hand game gives the panel its most rows.
         for name in ("Hand spielen", "Grand", "Ouvert"):
             frame.locator(".declare button", has_text=name).click()
