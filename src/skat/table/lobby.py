@@ -23,6 +23,7 @@ from skat.table.rules import (
     seat_of,
     unplayed_end,
     waiting_seat_of,
+    watcher_count,
 )
 from skat.table.turn_state import TurnStateView, turn_state_view_of
 from skat.table.views import paused_entry_of, turn_seat_of
@@ -305,14 +306,13 @@ def _open_entry_of(
     days: int,
     now: datetime,
 ) -> OpenEntryView:
-    seated = {chair.occupant.account_id for chair in table.chairs if chair.occupant is not None}
     return OpenEntryView(
         id=table.id.value,
         title_name=facts.opener_name,
         game_number=None if table.series is None else table.series.deals,
         game_count=None if table.series is None else table.series.length,
         options=table.options,
-        watchers=len(connected - seated),
+        watchers=watcher_count(table, connected),
         free_chairs=sum(chair.occupant is None for chair in table.chairs),
         dealt=hand_was_dealt(table),
         waiting_seat=waiting_seat_of(table),

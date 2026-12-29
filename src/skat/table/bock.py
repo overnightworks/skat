@@ -5,7 +5,7 @@ from skat.engine.bock import BockRounds, BockTrigger, TotalChange, bock_triggere
 from skat.engine.kontra import Doubling
 from skat.table.game_list import PassedInHand, bock_factor_of, totals_of
 from skat.table.hand_state import doubling_of, is_ramsch_round
-from skat.table.rules import bock_rounds_after, current_series_of, series_games_left
+from skat.table.rules import bock_rounds_after, current_series_of, seated_accounts, series_games_left
 
 if TYPE_CHECKING:
     from skat.engine.bidding import PassedIn
@@ -31,8 +31,7 @@ def _total_changes(table: TableRecord, hand: GameEntry | PassedInHand) -> tuple[
     played = current_series_of(table)
     with_hand = played.with_passed_in_hand(hand) if isinstance(hand, PassedInHand) else played.with_game(hand)
     before, after = totals_of(played), totals_of(with_hand)
-    accounts = (chair.occupant.account_id for chair in table.chairs if chair.occupant is not None)
-    return tuple(TotalChange(before[account], after[account]) for account in accounts)
+    return tuple(TotalChange(before[account], after[account]) for account in seated_accounts(table))
 
 
 def bock_after(

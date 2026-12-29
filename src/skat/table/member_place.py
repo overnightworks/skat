@@ -339,7 +339,7 @@ def agents_told_of_stream(table: TableRecord, account_id: str) -> frozenset[str]
 
 def at_the_table(table: TableRecord, connected_accounts: frozenset[str]) -> frozenset[str]:
     """Who counts as at the table for a person's call: whoever holds an open stream on it and whoever holds a chair."""
-    return connected_accounts | {chair.occupant.account_id for chair in table.chairs if chair.occupant is not None}
+    return connected_accounts | seated_accounts(table)
 
 
 @dataclass(frozen=True)

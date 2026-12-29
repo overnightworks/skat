@@ -490,6 +490,11 @@ def seated_accounts(table: TableRecord) -> frozenset[str]:
     return frozenset(chair.occupant.account_id for chair in table.chairs if chair.occupant is not None)
 
 
+def watcher_count(table: TableRecord, connected_accounts: frozenset[str]) -> int:
+    """How many connected accounts watch the table without a chair, each counted once."""
+    return len(connected_accounts - seated_accounts(table))
+
+
 @dataclass(frozen=True)
 class Attendance:
     """Who is present, as the presence read answers it: `streams` hold an open stream at the table on any pod, and
