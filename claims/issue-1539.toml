@@ -1,8 +1,0 @@
-claim_id = "f0b16a2327524a25a2ce8d0221ecd673"
-agent = "Claude 0d050a5b-84a3-464c-8e5e-5f60501b5312"
-role = "builder"
-base = "161916cc66bacc5444e565937269039e71437f01"
-branch = "claude/issue-1539-the-47-eslint-disable-comments-of-the-fr"
-scope = ["frontend/eslint.config.js", "frontend/src/lib/looks/lampe/LobbyKey.svelte", "frontend/src/lib/looks/lampe/Plaque.svelte", "frontend/src/lib/looks/lampe/Result.svelte", "frontend/src/lib/looks/lampe/SeriesEnd.svelte", "frontend/src/lib/table/AskPlaque.svelte", "frontend/src/lib/table/CallKey.svelte", "frontend/src/lib/table/NextSeriesSheet.svelte", "frontend/src/lib/ui/AnswerClock.svelte", "frontend/src/lib/ui/CopyLinkKey.svelte", "frontend/src/lib/ui/DealerMark.svelte", "frontend/src/lib/ui/DeclareControls.svelte", "frontend/src/lib/ui/DeclarerMark.svelte", "frontend/src/lib/ui/KontraLines.svelte", "frontend/src/lib/ui/LobbyButton.svelte", "frontend/src/lib/ui/PassMark.svelte", "frontend/src/lib/ui/PushControls.svelte", "frontend/src/lib/ui/RamschMarks.svelte", "frontend/src/lib/ui/RamschPlaque.svelte", "frontend/src/lib/ui/SeatNoticeLine.svelte", "frontend/src/lib/ui/SeatRefusalText.svelte", "frontend/src/lib/ui/SitQuestion.svelte", "frontend/src/lib/ui/StopKey.svelte", "frontend/src/lib/ui/TakenNotice.svelte", "frontend/src/lib/ui/WaitingLine.svelte", "frontend/src/lib/ui/WeiterKey.svelte", "frontend/src/routes/(start)/+page.svelte", "frontend/src/routes/(start)/NewTableButton.svelte", "frontend/src/routes/(start)/RuleUnit.svelte", "frontend/src/routes/+error.svelte"]
-opened_commit = "02cffe706dfd65283c241dfae8ff9b0b3212a735"
-whole_reason = "One comment kind goes from every Svelte file that holds it; almost every file changes by one deleted line."
