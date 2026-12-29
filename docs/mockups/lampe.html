@@ -22,6 +22,7 @@
   --declarer: #f2bb4c; --defender: #8fcbeb;
   --kontra: #d83a28; --re: #3f72d8;
   --ok: #8fe09a; --low: #ff9a85;
+  --crust: #cf8f3e; --crust-hi: #f4c985; --crust-ink: #85470f;
   --hud: rgba(22, 14, 9, .80); --hud-line: rgba(255, 226, 160, .16);
   --hw: 84px; --tw: 70px; --tilt: 14deg; --coaster: 66px; --hand-h: 158px; --hand-bottom: 12px;
 }
@@ -141,7 +142,10 @@ button { font: inherit; color: inherit; }
 .felt-label { position: absolute; left: 50%; top: 104%; transform: translateX(-50%); font: 700 18px var(--font-ui); color: rgba(255, 236, 200, .7); white-space: nowrap; }
 .deck { position: absolute; left: 82%; top: 12%; width: calc(var(--tw) * .8); height: calc(var(--tw) * .8 * 1.45); transform: translate(-50%, -50%) rotate(14deg); display: none; border-radius: 6px; background: var(--back);
   box-shadow: inset 0 0 0 2px #efe4cc, 1px 1px 0 #d9ccb0, 2px 2px 0 #c4b593, 3px 3px 0 #d9ccb0, 4px 4px 0 #c4b593, 5px 6px 10px rgba(0, 0, 0, .5); }
-[data-phase="deal"] .deck { display: block; }
+[data-phase="deal"] .deck, [data-phase="passed"] .deck { display: block; }
+[data-phase="passed"] .deck { top: 40%; }
+[data-phase="passed"] .felt-mark { display: none; }
+[data-phase="closed"] :is(.seat, .selfbar, .hand, .mini-list, .hud-btns) { display: none; }
 [data-phase="deal"] .seat[data-seat="1"].dealer-l .deck { left: 18%; }
 
 .center-info { position: absolute; left: 50%; top: 15.5%; transform: translate(-50%, -50%); text-align: center; pointer-events: none; }
@@ -280,6 +284,10 @@ button { font: inherit; color: inherit; }
 .in-call .seat[data-seat="2"] .seat-stamp { left: auto; right: 96px; }
 .seat-stamp { position: absolute; left: -4px; top: 46px; padding: 0 6px; border: 2px solid currentColor; border-radius: 6px; transform: rotate(-12deg); font: 800 12px var(--font-display); text-transform: uppercase; letter-spacing: .04em; color: var(--kontra); background: rgba(255, 244, 232, .92); }
 .seat[data-seat="2"] .seat-stamp { left: auto; right: -4px; }
+/* the house rule's stamp is crust brown, so it reads as neither Kontra nor Re */
+.seat-stamp.baguette { padding: 0 4px; font-size: 11px; letter-spacing: 0; color: var(--crust-ink); }
+.seat[data-seat="1"] .seat-stamp.baguette { left: -9px; }
+.seat[data-seat="2"] .seat-stamp.baguette { right: -9px; }
 .seat.arrive .portrait { animation: arrive .7s cubic-bezier(.2, 1.5, .4, 1); }
 @keyframes arrive { from { transform: scale(.2) rotate(-40deg); opacity: 0; } }
 .knocking { animation: knock .28s ease-in-out 2; }
@@ -292,6 +300,27 @@ button { font: inherit; color: inherit; }
 .portrait.free svg { width: 26px; height: 26px; color: var(--brass-hi); }
 @keyframes breathe { 50% { box-shadow: 0 0 22px rgba(255, 210, 120, .45); } }
 .free-acts { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; align-items: flex-end; }
+
+/* under the name: the coaster with the total, the house rule's Brötchen beside it on the same line, and the bell */
+.taps { display: flex; align-items: center; gap: 3px; margin-top: 6px; }
+.seat[data-seat="2"] .taps { justify-content: flex-end; }
+.tap { flex: none; display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 50%; color: var(--ink-dark); box-shadow: 0 2px 3px rgba(0, 0, 0, .5); }
+.tap.total { font: 800 12px var(--font-ui); font-variant-numeric: tabular-nums; rotate: -8deg; cursor: pointer; background: #efe2c4; box-shadow: inset 0 0 0 2px #c9b48a, 0 2px 3px rgba(0, 0, 0, .5); }
+.tap.bell { background: var(--brass); }
+.tap.bell svg { width: 60%; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.bread { display: inline-flex; flex: none; align-items: center; gap: 1px; }
+.bread svg { width: 14px; height: 13px; overflow: visible; fill: none; stroke: rgba(247, 239, 220, .5); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.bread svg.on, .bread svg.loaf { fill: var(--crust); stroke: var(--crust-hi); }
+.bread svg.on .slit, .bread svg.loaf .slit { fill: none; stroke: var(--ink-dark); }
+.bread svg.loaf { width: 17px; height: 17px; }
+.bread b { margin-right: 2px; font: 800 11px var(--font-ui); color: var(--crust-hi); }
+@media (max-width: 899px) {
+  .seat.has-taps { align-items: start; }
+  .seat.has-taps .plate { padding-left: 5px; padding-right: 5px; }
+  /* three do not fit one line at a far chair on a phone: the bell stands on the portrait */
+  .seat .tap.bell { position: absolute; top: -2px; left: 42px; width: 28px; height: 28px; z-index: 1; }
+  .seat[data-seat="2"] .tap.bell { left: auto; right: 42px; }
+}
 
 /* video tiles in a call */
 .in-call .seat { grid-template-columns: 1fr; grid-template-areas: 'portrait' 'plate' 'backs'; }
@@ -329,6 +358,12 @@ button { font: inherit; color: inherit; }
 .selfbar .avatar { width: 32px; height: 32px; font-size: 13px; }
 .selfbar .me > b { font: 700 16px var(--font-ui); }
 .selfbar.is-turn .avatar { box-shadow: 0 0 0 2.5px var(--brass-hi), 0 0 16px rgba(255, 210, 120, .8); }
+.selfbar .seat-stamp { left: -6px; right: auto; top: -9px; }
+.selfbar .me.has-taps { display: grid; grid-template-columns: repeat(4, auto); column-gap: 7px; row-gap: 2px; align-items: center; }
+.selfbar .me.has-taps > :is(.avatar, .taps) { grid-row: 1 / span 2; }
+.selfbar .me.has-taps > .taps { grid-column: 4; margin: 0; }
+.selfbar .me.has-taps > :is(.role, .status, .dealer) { grid-column: 2 / span 2; justify-self: start; }
+.selfbar .me.has-taps:not(:has(> :is(.role, .status, .dealer))) > :is(b, .pos) { grid-row: 1 / span 2; }
 .selfcam { position: relative; flex: none; width: 56px; height: 72px; margin: -34px 0 0 0; border-radius: 10px; overflow: hidden; box-shadow: 0 0 0 2px rgba(255, 236, 200, .4), 0 6px 14px rgba(0, 0, 0, .5); }
 .bubble.self { position: absolute; top: auto; bottom: calc(100% + 8px); left: 0; }
 .bubble.self::before { top: auto; bottom: -6px; border-bottom: 0; border-top: 7px solid #fff4dc; }
@@ -386,6 +421,15 @@ button { font: inherit; color: inherit; }
   @keyframes pop { from { transform: translateX(-50%) scale(.5); opacity: 0; } }
   .seat-stamp { left: auto; right: 34px; top: 66px; font-size: 14px; }
   .seat[data-seat="2"] .seat-stamp { right: 34px; }
+  .seat-stamp.baguette { padding: 0 6px; font-size: 14px; }
+  .seat[data-seat="1"] .seat-stamp.baguette { left: auto; right: 34px; }
+  .seat[data-seat="2"] .seat-stamp.baguette { right: 34px; }
+  .taps, .seat[data-seat="2"] .taps { justify-content: center; gap: 8px; }
+  .tap { width: 38px; height: 38px; }
+  .tap.total { font-size: 14px; }
+  .bread svg { width: 19px; height: 17px; }
+  .bread svg.loaf { width: 22px; height: 22px; }
+  .bread b { font-size: 14px; }
   .free-acts { align-items: center; }
   .in-call .seat { top: 250px; }
   .portrait.cam { width: 190px; height: 142px; }
@@ -640,6 +684,17 @@ button { font: inherit; color: inherit; }
 .switch input:checked + span { background: var(--brass); }
 .switch input:checked + span::after { transform: translateX(16px); }
 .switch input:focus-visible + span { outline: 3px solid var(--brass-hi); outline-offset: 2px; }
+/* at a table with the house rule the chairs stay in view around the result, so a Baguette's stamp lands where it is seen */
+.sheet.under-chairs { background: none; }
+@media (min-width: 900px) {
+  .under-chairs .sheet-card { width: 768px; }
+}
+@media (max-width: 899px) {
+  .sheet.under-chairs { padding: 194px 0 78px; }
+  .under-chairs .sheet-card { border-radius: 22px; padding-bottom: 0; }
+  .under-chairs .res-actions { position: sticky; bottom: 0; margin: 12px -16px 0; padding: 10px 16px 12px; background: #1b120b; }
+  #app.bread-table[data-phase="end"] .selfbar { bottom: 14px; }
+}
 .result-good .felt-light { background: radial-gradient(ellipse 60% 45% at 50% 30%, rgba(var(--lamp), .3), transparent 70%); transition: background 1s; }
 .result-bad .felt-light { background: radial-gradient(ellipse 40% 30% at 50% 30%, rgba(var(--lamp), .05), transparent 70%); transition: background 1s; }
 
@@ -669,12 +724,23 @@ button { font: inherit; color: inherit; }
 @keyframes write { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
 .block tfoot td { border-top: 2px solid #2b2a4a; font-size: 28px; color: #2b2a4a; }
 .block tfoot td:nth-child(2) { text-align: left; font: 700 15px var(--font-ui); color: #6a6888; }
-.block tfoot td.lead { position: relative; }
-.block tfoot td.lead::before { content: ''; position: absolute; right: 0; top: 50%; width: 58px; height: 38px; transform: translateY(-50%) rotate(-4deg); border: 2px solid #b8322a; border-radius: 50%; opacity: .7; }
+.block td.lead { position: relative; }
+.block td.lead::before { content: ''; position: absolute; right: 0; top: 50%; width: 58px; height: 38px; transform: translateY(-50%) rotate(-4deg); border: 2px solid #b8322a; border-radius: 50%; opacity: .7; }
 .bockmark { display: inline-grid; place-items: center; width: 17px; height: 17px; margin-right: 2px; border: 1.5px solid #b8322a; border-radius: 50%; font: 700 12px var(--font-ui); font-style: normal; color: #b8322a; vertical-align: 2px; }
 .block-foot { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-top: 10px; padding-left: 18px; font: 600 13px var(--font-ui); color: #6a6888; }
 .block-foot span { display: inline-flex; align-items: center; gap: 4px; }
 .block-foot svg { width: 15px; height: 15px; }
+/* a penalty's row is told apart by the loaf where a game has its number */
+.block td.nr svg { width: 22px; height: 22px; vertical-align: -5px; fill: var(--crust); stroke: var(--crust-ink); stroke-width: 1.8; stroke-linecap: round; }
+.block td.nr svg .slit { fill: none; }
+.ml-rows i svg { width: 14px; height: 14px; vertical-align: -3px; fill: var(--crust); stroke: var(--crust-hi); stroke-width: 1.8; }
+.ml-rows i svg .slit { fill: none; stroke: var(--ink-dark); }
+/* an ended table: the standings, the block under them and the way on, as pages lying on the empty felt */
+.closed-sheet { align-items: flex-start; padding: 70px 10px 10px; background: none; }
+.closed-sheet .sheet-card { display: grid; gap: 10px; padding: 0; border-radius: 0; background: none; box-shadow: none; }
+.closed-sheet .block { transform: none; padding-top: 10px; padding-bottom: 10px; }
+.closed-sheet tbody td.lead::before { height: 28px; }
+.closed-sheet .btn { position: relative; }
 .block .res-actions .switch { color: #4a4868; }
 .block .res-actions .switch span { background: rgba(0, 0, 0, .15); }
 
@@ -730,6 +796,8 @@ button { font: inherit; color: inherit; }
   .end-sheet .res-actions { grid-area: acts; }
   .res-word { font-size: 64px; }
   .liste-sheet .sheet-card { width: 640px; }
+  .closed-sheet { align-items: flex-start; padding: 84px 40px 16px; }
+  .closed-sheet .sheet-card { width: 520px; max-height: 100%; }
   .toast { top: 44%; }
 }
 
@@ -924,6 +992,7 @@ Ansehen: `lampe.html` ohne Szene (alle Szenen, Handy und Desktop, jeder Rahmen i
   - Oben links steht das Abzeichen. Beim Reizen zeigt es den Reizwert und wer ihn gesagt hat; im Spiel das Spiel, wer spielt und den Reizwert, auf dem Desktop dazu die Trumpfreihe.
   - Oben rechts stehen Kontra, Re, Bock und Ramsch als Chips, daneben die Liste.
   - Jeder Gegner hat einen festen Stuhl mit Namen und V, M oder H. Dazu zeigt der Stuhl, wer gibt, die Rolle (spielt oder Gegenspiel) und wie viele Karten der Gegner noch hält.
+  - An jedem Tisch liegt an jedem Stuhl der Deckel mit dem Stand; die Bilder zeigen ihn nur in den Szenen mit der Hausregel „Brötchen und Baguette“. Mit ihr liegen daneben drei Plätze für Brötchen und davor das verdiente Baguette.
   - Unten liegt dein Blatt mit deiner Leiste, darüber die Bedienleiste der Phase.
 - **Nur das Tuch ist geneigt** (14° am Handy, 27° am Desktop). Namen, Abzeichen, Leisten, das Blatt, Sprechblasen, Pop-ups und Videos stehen unverzerrt. So bleibt die Tiefe Stimmung und kostet keine Lesbarkeit.
 - **Der Reizwert steht groß in Messing mitten auf dem Tuch.** Die Sprechblasen zeigen das letzte Wort jedes Spielers, und wer weg ist, wird grau mit durchgestrichenem „weg“.
@@ -1391,6 +1460,9 @@ Der Ton ist mit WebAudio gebaut und kommt ohne Dateien aus. Er startet mit dem e
     last: '<svg viewBox="0 0 24 24"><rect x="7" y="4" width="10" height="14" rx="1.8" fill="none" stroke="currentColor" stroke-width="1.7" transform="rotate(-12 12 11)"/><rect x="8" y="6" width="10" height="14" rx="1.8" fill="currentColor" opacity=".9" transform="rotate(8 13 13)"/></svg>',
     link: '<svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" stroke="currentColor" stroke-width="1.9" fill="none" stroke-linecap="round"/></svg>',
     bot: '<svg viewBox="0 0 24 24"><rect x="4" y="7" width="16" height="12" rx="4" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="9.5" cy="13" r="1.6" fill="currentColor"/><circle cx="14.5" cy="13" r="1.6" fill="currentColor"/><path d="M12 7V4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="3.5" r="1.3" fill="currentColor"/></svg>',
+    roll: '<svg viewBox="2 3 20 18"><path d="M3 14.5C3 8.5 7 4.5 12 4.5s9 4 9 10c0 3-2 5-4.5 5h-9C5 19.5 3 17.5 3 14.5Z"/><path class="slit" d="M8 11.5c2.5-2.5 5.5-2.5 8 0"/></svg>',
+    loaf: '<svg viewBox="0 0 24 24"><g transform="rotate(-38 12 12)"><rect x="0" y="7.500" width="24" height="9" rx="4.500"/><path class="slit" d="M6 9.500l2.500 5M11 9.500l2.500 5M16 9.500l2.500 5"/></g></svg>',
+    bell: '<svg viewBox="0 0 24 24"><path d="M6 17V11a6 6 0 0 1 12 0v6l1.5 1.5h-15z"/><path d="M10 21.2a2.2 2.2 0 0 0 4 0"/></svg>',
     mic: '<svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M6 11a6 6 0 0 0 12 0M12 17v4" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg>',
     cam: '<svg viewBox="0 0 24 24"><rect x="3" y="7" width="12" height="10" rx="2.5" fill="currentColor"/><path d="M15 11l6-3.5v9L15 13z" fill="currentColor"/></svg>',
     leave: '<svg viewBox="0 0 24 24"><path d="M4 14c4-4 12-4 16 0l-2 2.5-3-1.2v-2.4a9 9 0 0 0-6 0v2.4L6 16.5z" fill="currentColor"/></svg>',
@@ -1566,6 +1638,8 @@ Der Ton ist mit WebAudio gebaut und kommt ohne Dateien aus. Er startet mit dem e
     let glyph, title, sub;
     const g = S.game && S.game.g;
     if (S.phase === 'wait') { glyph = A.I.lamp; title = S.table; sub = 'Turnierregeln · Kontra · Bock & Ramsch'; }
+    else if (S.phase === 'closed') { glyph = A.I.lamp; title = 'Unter der Lampe'; sub = 'Tisch geschlossen'; }
+    else if (S.phase === 'passed') { glyph = A.I.lamp; title = S.table; sub = `Serie · ${T.gamesIn(S.listeRows)} Spiele`; }
     else if (S.phase === 'deal') { glyph = A.I.deck; title = `${T.nameOf(S.dealer)} gibt`; sub = `Spiel ${S.series} der Serie`; }
     else if (S.phase === 'bid') { glyph = `<b class="bg-num">${S.bid.value || '–'}</b>`; title = 'Reizen'; sub = S.bid.value ? `${S.bid.value} von ${T.nameOf(S.bid.by)}` : 'Noch nichts gesagt'; }
     else if (!g) { glyph = `<b class="bg-num">${S.bid.value}</b>`; title = `${T.nameOf(S.declarer)} spielt`; sub = `Reizwert ${S.bid.value} · Spiel wählen`; }
@@ -1600,6 +1674,39 @@ Der Ton ist mit WebAudio gebaut und kommt ohne Dateien aus. Er startet mit dem e
     { n: 5, who: 'mara', game: 'Null', v: 23, bock: true },
     { n: 6, who: 'jonas', game: '♣ Kreuz', v: 72, bock: true },
   ];
+  /* „Brötchen und Baguette“: a hand counts for every seated person who did not declare it, a Ramsch and a passed-in hand
+     for all three. Three such hands in a row make a Brötchen, the ninth a Baguette, whose penalty is a row of its own
+     after that hand. A passed-in hand has no row. */
+  T.PENALTY = 50;
+  T.breadSeries = (hands) => {
+    const count = { mara: { run: 0, loaves: 0 }, jonas: { run: 0, loaves: 0 }, du: { run: 0, loaves: 0 } };
+    const rows = [];
+    let booked = [];
+    hands.forEach((h) => {
+      if (!h.passed) rows.push(h);
+      const declarer = h.passed || h.ramsch ? null : h.who;
+      booked = [];
+      Object.entries(count).forEach(([who, c]) => {
+        c.run = who === declarer ? 0 : c.run + 1;
+        if (c.run < 9) return;
+        c.run = 0;
+        c.loaves += 1;
+        booked.push(who);
+        rows.push({ who, v: -T.PENALTY, penalty: true, fresh: h.fresh });
+      });
+    });
+    return { rows, count, booked };
+  };
+  /* Counts the series of a house-rule table again; a hand that just ended takes the stamps of the hand with it and puts
+     the house rule's at each chair it booked. */
+  T.book = (S, ended) => {
+    if (ended) S.hands = [...S.hands, ended];
+    const { rows, count, booked } = T.breadSeries(S.hands);
+    S.listeRows = rows;
+    S.bread = count;
+    if (ended) S.seats.forEach((s) => { s.stamp = booked.includes(s.p) ? 'baguette' : null; });
+  };
+  T.gamesIn = (rows) => rows.filter((r) => !r.penalty).length;
   T.listeTotals = (rows) => {
     const tot = { mara: 0, jonas: 0, du: 0 };
     rows.forEach((r) => { tot[r.who] += r.v; });
@@ -1610,9 +1717,9 @@ Der Ton ist mit WebAudio gebaut und kommt ohne Dateien aus. Er startet mit dem e
     const rows = T.S.listeRows || T.LISTE;
     const tot = T.listeTotals(rows);
     const order = ['mara', 'jonas', 'du'];
-    el.innerHTML = `<button class="ml-head" data-act="liste"><b>Liste</b><span>${rows.length} Spiele</span></button>
+    el.innerHTML = `<button class="ml-head" data-act="liste"><b>Liste</b><span>${T.gamesIn(rows)} Spiele</span></button>
       <div class="ml-tot">${order.map((k) => `<div><span>${T.PEOPLE[k].name}</span><b class="${tot[k] < 0 ? 'neg' : ''}">${tot[k]}</b></div>`).join('')}</div>
-      <ol class="ml-rows">${rows.slice(-3).map((r) => `<li><i>${r.n}</i><span>${T.PEOPLE[r.who].name} · ${r.game}</span><b class="${r.v < 0 ? 'neg' : ''}">${r.v > 0 ? '+' : ''}${r.v}</b></li>`).join('')}</ol>`;
+      <ol class="ml-rows">${rows.slice(-3).map((r) => `<li><i>${r.penalty ? A.I.loaf : r.n}</i><span>${T.PEOPLE[r.who].name} · ${r.penalty ? 'Baguette' : r.game}</span><b class="${r.v < 0 ? 'neg' : ''}">${r.v > 0 ? '+' : ''}${r.v}</b></li>`).join('')}</ol>`;
   };
 
   /* ---------- seats ---------- */
@@ -1629,12 +1736,31 @@ Der Ton ist mit WebAudio gebaut und kommt ohne Dateien aus. Er startet mit dem e
     return `<div class="portrait">${A.avatar(p)}</div>`;
   }
 
+  const breadMark = ({ run, loaves }) => {
+    const rolls = Math.floor(run / 3);
+    const words = `${run} ${run === 1 ? 'Spiel' : 'Spiele'} ohne Alleinspiel, ${rolls} Brötchen${loaves ? `, ${loaves} ${loaves === 1 ? 'Baguette' : 'Baguettes'}` : ''}`;
+    const loaf = loaves ? A.I.loaf.replace('<svg', '<svg class="loaf"') + (loaves > 1 ? `<b>${loaves}</b>` : '') : '';
+    const slots = [0, 1, 2].map((k) => (k < rolls ? A.I.roll.replace('<svg', '<svg class="on"') : A.I.roll)).join('');
+    return `<span class="bread" role="img" aria-label="${words}" title="${words}">${loaf}${slots}</span>`;
+  };
+  /* The coaster with the total lies at every table. This file draws it, with the Brötchen and the bell, only where a
+     scene plays the house rule. */
+  const taps = (i) => {
+    const S = T.S;
+    if (!S.bread) return '';
+    const key = S.seats[i].p;
+    const bell = S.seats[i].bell ? `<span class="tap bell" role="img" aria-label="${T.nameOf(i)} anstupsen">${A.I.bell}</span>` : '';
+    return `<div class="taps"><button class="tap total" data-act="knock" data-seat="${i}" aria-label="Stand ${T.listeTotals(S.listeRows)[key]}">${T.listeTotals(S.listeRows)[key]}</button>${breadMark(S.bread[key])}${bell}</div>`;
+  };
+  const STAMP_WORD = { kontra: 'Kontra', re: 'Re', baguette: 'Baguette!' };
+  const stampMark = (stamp) => `<div class="seat-stamp ${stamp}">${STAMP_WORD[stamp]}</div>`;
+
   T.renderSeat = function (i) {
     const S = T.S, el = T.$(`.seat[data-seat="${i}"]`), s = S.seats[i];
     if (s.free) { T.renderFreeSeat(el, i); return; }
     const p = T.person(i), pos = T.posOf(i), role = T.roleOf(i);
     el.className = 'seat' + (S.turn === i ? ' is-turn' : '') + (S.thinking === i ? ' is-thinking' : '') + (role ? ' is-' + role : '') +
-      (s.out && S.phase === 'bid' ? ' is-out' : '') + (p.agent ? ' is-agent' : '') + (S.call ? ' in-call' : '');
+      (s.out && S.phase === 'bid' ? ' is-out' : '') + (p.agent ? ' is-agent' : '') + (S.call ? ' in-call' : '') + (S.bread ? ' has-taps' : '');
     el.dataset.seat = i;
     const status = S.thinking === i ? `<span class="status think">überlegt<i>.</i><i>.</i><i>.</i></span>`
       : S.turn === i ? '<span class="status turn">dran</span>'
@@ -1645,10 +1771,11 @@ Der Ton ist mit WebAudio gebaut und kommt ohne Dateien aus. Er startet mit dem e
       <div class="plate">
         <div class="who"><b>${p.name}</b>${p.agent && S.windows ? '<span class="plate-ki">KI</span>' : ''}<span class="pos" title="${T.POS_NAME[pos]}">${pos}<span class="pos-long">${T.POS_NAME[pos].slice(1)}</span></span>${S.dealer === i ? `<span class="dealer" title="Geber">${A.I.deck}<span>Geber</span></span>` : ''}</div>
         <div class="tags">${role ? `<span class="role">${role === 'declarer' ? 'spielt' : 'Gegenspiel'}</span>` : ''}${p.agent ? `<span class="by">von ${p.by}</span>` : ''}${status}</div>
+        ${taps(i)}
       </div>
       <div class="backs" style="--n:${n}">${'<i></i>'.repeat(n)}</div>
       ${s.bubble ? `<div class="bubble ${s.bubbleKind || ''}">${s.bubble}</div>` : ''}
-      ${s.stamp ? `<div class="seat-stamp ${s.stamp}">${s.stamp === 'kontra' ? 'Kontra' : 'Re'}</div>` : ''}`;
+      ${s.stamp ? stampMark(s.stamp) : ''}`;
   };
 
   T.renderFreeSeat = function (el, i) {
@@ -1679,11 +1806,12 @@ Der Ton ist mit WebAudio gebaut und kommt ohne Dateien aus. Er startet mit dem e
       return;
     }
     el.innerHTML = `
-      <div class="me">${S.call ? '<div class="selfcam">' + A.videoTile(32, 0) + '</div>' : A.avatar(T.PEOPLE.du)}
+      <div class="me${S.bread ? ' has-taps' : ''}">${S.call ? '<div class="selfcam">' + A.videoTile(32, 0) + '</div>' : A.avatar(T.PEOPLE.du)}
         <b>Du</b><span class="pos" title="${T.POS_NAME[pos]}">${pos}<span class="pos-long">${T.POS_NAME[pos].slice(1)}</span></span>
         ${S.dealer === 0 ? `<span class="dealer">${A.I.deck}<span>Geber</span></span>` : ''}
-        ${role ? `<span class="role">${role === 'declarer' ? 'spielt' : 'Gegenspiel'}</span>` : ''}${status}
+        ${role ? `<span class="role">${role === 'declarer' ? 'spielt' : 'Gegenspiel'}</span>` : ''}${status}${taps(0)}
         ${S.seats[0].bubble && S.turn !== 0 ? `<span class="bubble self ${S.seats[0].bubbleKind || ''}">${S.seats[0].bubble}</span>` : ''}
+        ${S.seats[0].stamp === 'baguette' ? stampMark('baguette') : ''}
       </div>
       <div class="quick">
         ${S.call ? callbar() : ''}
@@ -2033,6 +2161,8 @@ Der Ton ist mit WebAudio gebaut und kommt ohne Dateien aus. Er startet mit dem e
     } else if (S.phase === 'wait') {
       const seated = S.seats.filter((s) => !s.free).length;
       el.innerHTML = `<div class="plaque"><b>${S.table}</b><span>Turnierregeln · Kontra & Re · Bock & Ramsch</span><em>${seated < 3 ? 'Fehlt noch einer' : `Alle da – ${T.nameOf(S.dealer)} gibt`}</em></div>`;
+    } else if (S.phase === 'passed') {
+      el.innerHTML = `<div class="plaque"><b>Eingepasst</b><em>${T.nameOf(S.dealer)} gibt</em></div>`;
     } else if (S.phase === 'skat') {
       el.innerHTML = `<div class="felt-note">Skat</div>`;
     } else if (S.phase === 'play' && S.trick.length === 0 && S.turn != null && S.course.length) {
@@ -2451,7 +2581,8 @@ Der Ton ist mit WebAudio gebaut und kommt ohne Dateien aus. Er startet mit dem e
   T.finish = async function () {
     const S = T.S;
     S.phase = 'end'; S.turn = null;
-    S.result = R.settle({ game: S.game, declarer: S.declarer, course: S.course, pressed: S.pressed, declarerCards: S.declCards, kontra: S.kontra, re: S.re, bock: !!S.bock, bid: S.bid.value });
+    S.result = T.resultOf(S);
+    if (S.hands) T.book(S, T.gameRow(S, S.hands.length + 1));
     T.renderAll();
     await T.wait(250);
     const mine = (S.declarer === 0) === S.result.won;
@@ -2479,6 +2610,10 @@ Der Ton ist mit WebAudio gebaut und kommt ohne Dateien aus. Er startet mit dem e
   T.closeSheet = () => { const el = T.$('.sheet'); el.hidden = true; el.innerHTML = ''; };
 
   /* ---------- the hand's end ---------- */
+  T.resultOf = (S) => R.settle({ game: S.game, declarer: S.declarer, course: S.course, pressed: S.pressed, declarerCards: S.declCards, kontra: S.kontra, re: S.re, bock: !!S.bock, bid: S.bid.value });
+  /* The finished hand as its row in the block. */
+  T.gameRow = (S, n) => ({ n, who: S.seats[S.declarer].p, game: (S.game.g === 'G' || S.game.g === 'N' ? '' : C.suitIcon(S.game.g, 'li-suit s-' + S.game.g)) + R.GAME_NAME[S.game.g], v: S.result.score, bock: !!S.bock, fresh: true });
+
   T.showEnd = function () {
     const S = T.S, res = S.result, d = S.declarer;
     const meDecl = d === 0;
@@ -2517,7 +2652,7 @@ Der Ton ist mit WebAudio gebaut und kommt ohne Dateien aus. Er startet mit dem e
           <button class="btn primary" data-act="next">Weiter</button>
         </div>
       </div>`;
-    openSheet(html, 'end-sheet');
+    openSheet(html, 'end-sheet' + (S.bread ? ' under-chairs' : ''));
     if (!T.REDUCED && !T.SHOT) {
       const bar = T.$('.eyes-bar');
       bar.animate([{ '--d': '0%' }, { '--d': dPct + '%' }], { duration: 900, easing: 'cubic-bezier(.2,.8,.2,1)' });
@@ -2529,32 +2664,64 @@ Der Ton ist mit WebAudio gebaut und kommt ohne Dateien aus. Er startet mit dem e
   };
 
   /* ---------- the series list, a pencilled Skatblock ---------- */
+  const COLUMNS = ['mara', 'jonas', 'du'];
+  /* One table: the rows in the order played, each running total in its person's column, the leader circled. */
+  function blockTable(rows, columns) {
+    const run = { mara: 0, jonas: 0, du: 0 };
+    const body = rows.map((r) => {
+      run[r.who] += r.v;
+      const cells = columns.map((k) => `<td class="${k === r.who ? 'w' : ''} ${run[k] < 0 && k === r.who ? 'neg' : ''}">${k === r.who ? run[k] : ''}</td>`).join('');
+      const nr = r.penalty ? A.I.loaf : `${r.bock ? '<i class="bockmark" title="Bock">B</i>' : ''}${r.n}`;
+      return `<tr class="${r.fresh ? 'fresh' : ''} ${r.ramsch ? 'ramsch' : ''} ${r.penalty ? 'penalty' : ''}"><td class="nr">${nr}</td><td class="gm">${r.penalty ? 'Baguette' : r.game}<small>${r.v > 0 ? '+' : ''}${r.v}</small></td>${cells}</tr>`;
+    }).join('');
+    const tot = T.listeTotals(rows);
+    const sums = Object.values(tot);
+    const best = Math.max(...sums);
+    const everyoneTies = sums.every((sum) => sum === best);
+    const leads = (k) => !everyoneTies && tot[k] === best;
+    return `<table><thead><tr><th>#</th><th>Spiel</th>${columns.map((k) => `<th>${T.PEOPLE[k].name}</th>`).join('')}</tr></thead><tbody>${body}</tbody>
+      <tfoot><tr><td></td><td>Stand</td>${columns.map((k) => `<td class="${leads(k) ? 'lead' : ''} ${tot[k] < 0 ? 'neg' : ''}">${tot[k]}</td>`).join('')}</tr></tfoot></table>`;
+  }
+
   T.showListe = function (withNew) {
     const S = T.S;
     const rows = (S.listeRows || T.LISTE).slice();
     if (withNew && S.result && !rows.find((r) => r.fresh)) {
-      const who = S.seats[S.declarer].p;
-      rows.push({ n: rows.length + 1, who, game: (S.game.g === 'G' || S.game.g === 'N' ? '' : C.suitIcon(S.game.g, 'li-suit s-' + S.game.g)) + R.GAME_NAME[S.game.g], v: S.result.score, bock: !!S.bock, fresh: true });
+      rows.push(T.gameRow(S, rows.length + 1));
       S.listeRows = rows;
     }
-    const order = ['mara', 'jonas', 'du'];
-    const run = { mara: 0, jonas: 0, du: 0 };
-    const body = rows.map((r) => {
-      run[r.who] += r.v;
-      const cells = order.map((k) => `<td class="${k === r.who ? 'w' : ''} ${run[k] < 0 && k === r.who ? 'neg' : ''}">${k === r.who ? run[k] : ''}</td>`).join('');
-      return `<tr class="${r.fresh ? 'fresh' : ''} ${r.ramsch ? 'ramsch' : ''}"><td class="nr">${r.bock ? '<i class="bockmark" title="Bock">B</i>' : ''}${r.n}</td><td class="gm">${r.game.startsWith('♥') || r.game.startsWith('♦') || r.game.startsWith('♣') || r.game.startsWith('♠') ? r.game : r.game}<small>${r.v > 0 ? '+' : ''}${r.v}</small></td>${cells}</tr>`;
-    }).join('');
-    const tot = T.listeTotals(rows);
-    const lead = order.slice().sort((a, b) => tot[b] - tot[a])[0];
     const html = `
       <div class="block">
-        <div class="block-head"><b>${S.table}</b><span>Serie · ${rows.length} Spiele</span><button class="ib sound" data-act="sound" aria-label="Ton an oder aus">${Snd.on ? A.I.sound : A.I.mute}</button><button class="ib close" data-act="close" aria-label="Schließen">${A.I.close}</button></div>
-        <table><thead><tr><th>#</th><th>Spiel</th>${order.map((k) => `<th>${T.PEOPLE[k].name}</th>`).join('')}</tr></thead><tbody>${body}</tbody>
-        <tfoot><tr><td></td><td>Stand</td>${order.map((k) => `<td class="${k === lead ? 'lead' : ''} ${tot[k] < 0 ? 'neg' : ''}">${tot[k]}</td>`).join('')}</tr></tfoot></table>
+        <div class="block-head"><b>${S.table}</b><span>Serie · ${T.gamesIn(rows)} Spiele</span><button class="ib sound" data-act="sound" aria-label="Ton an oder aus">${Snd.on ? A.I.sound : A.I.mute}</button><button class="ib close" data-act="close" aria-label="Schließen">${A.I.close}</button></div>
+        ${blockTable(rows, COLUMNS)}
         <div class="block-foot"><span class="bockline"><i class="bockmark">B</i> Bockrunde ${S.bock || '–'}: zählt doppelt</span><span>${A.I.swirl} Ramsch nach drei Bock</span></div>
         <div class="res-actions"><label class="switch"><input type="checkbox" data-act="always" ${S.always ? 'checked' : ''}><span></span>immer weiter</label><button class="btn primary" data-act="newhand">Nächstes Spiel</button></div>
       </div>`;
     openSheet(html, 'liste-sheet');
+  };
+
+  /* ---------- an ended table ---------- */
+  /* The standings rank everyone who was seated, equal totals sharing a place in seat order; the block has a column for
+     each person with a game or a booking. */
+  T.showClosed = function () {
+    const rows = T.S.listeRows;
+    const games = T.gamesIn(rows);
+    const tot = T.listeTotals(rows);
+    const ranked = COLUMNS.slice().sort((a, b) => tot[b] - tot[a]);
+    const ranks = ranked.map((k) => {
+      const place = 1 + ranked.filter((other) => tot[other] > tot[k]).length;
+      return `<tr><td class="nr">${place}</td><td class="gm">${T.PEOPLE[k].name}</td><td class="${place === 1 ? 'lead' : ''} ${tot[k] < 0 ? 'neg' : ''}">${tot[k]}</td></tr>`;
+    }).join('');
+    openSheet(`
+      <div class="block">
+        <div class="block-head"><b>Serie beendet</b><span>${games} ${games === 1 ? 'Spiel' : 'Spiele'}</span></div>
+        <table><tbody>${ranks}</tbody></table>
+      </div>
+      <div class="block">
+        <div class="block-head"><b>${T.S.table}</b></div>
+        ${blockTable(rows, COLUMNS.filter((k) => rows.some((r) => r.who === k)))}
+      </div>
+      <button class="btn primary big" data-act="newtable">Neuer Tisch</button>`, 'closed-sheet');
   };
 
   /* ---------- last trick on demand ---------- */
@@ -2704,6 +2871,35 @@ Der Ton ist mit WebAudio gebaut und kommt ohne Dateien aus. Er startet mit dem e
     return S;
   }
 
+  /* Series of the house rule's table: the hands before the one a scene shows. */
+  const hand = (n, who, game, v, more) => ({ n, who, game, v, ...more });
+  const suitGame = (s, name) => C.suitIcon(s, 'li-suit s-' + s) + name;
+  /* Mara declared the first of eight, Jonas the third, you the last: two Brötchen, one and none. */
+  const SERIES_IN_PLAY = () => [
+    hand(1, 'mara', suitGame('H', 'Herz'), 20), hand(2, 'du', 'Grand', 48), hand(3, 'jonas', suitGame('D', 'Karo'), -36),
+    hand(4, 'du', 'Null', 23), hand(5, 'du', suitGame('S', 'Pik'), 33), hand(6, 'mara', 'Ramsch', -41, { ramsch: true }),
+    hand(7, 'du', suitGame('H', 'Herz'), 30), hand(8, 'du', suitGame('C', 'Kreuz'), 48, { bock: true }),
+  ];
+  /* Jonas declared only the first: the hand a scene ends is his ninth without declaring. */
+  const SERIES_BEFORE_BAGUETTE = () => [
+    hand(1, 'jonas', 'Grand', 72), hand(2, 'du', 'Grand', 48), hand(3, 'mara', suitGame('H', 'Herz'), 20),
+    hand(4, 'du', suitGame('S', 'Pik'), 33), hand(5, 'mara', suitGame('D', 'Karo'), -36), hand(6, 'mara', 'Null', 23),
+    hand(7, 'du', suitGame('H', 'Herz'), 30), hand(8, 'mara', 'Ramsch', -41, { ramsch: true }),
+    hand(9, 'du', suitGame('C', 'Kreuz'), 48, { bock: true }),
+  ];
+  /* Mara declared only the first: a passed-in hand is her ninth without declaring. */
+  const SERIES_BEFORE_PASS = () => [
+    hand(1, 'mara', suitGame('C', 'Kreuz'), 48), hand(2, 'jonas', suitGame('H', 'Herz'), 30), hand(3, 'du', 'Grand', 48),
+    hand(4, 'jonas', suitGame('S', 'Pik'), -44), hand(5, 'du', 'Null', 23), hand(6, 'jonas', suitGame('D', 'Karo'), 27),
+    hand(7, 'du', suitGame('C', 'Kreuz'), 36), hand(8, 'du', suitGame('H', 'Herz'), 20), hand(9, 'du', suitGame('S', 'Pik'), 33),
+  ];
+  function closedTable(rows) {
+    const S = T.fresh();
+    S.phase = 'closed'; S.bock = null;
+    S.listeRows = rows;
+    return S;
+  }
+
   const SETUP = {
     wait() {
       const S = T.fresh();
@@ -2761,7 +2957,12 @@ Der Ton ist mit WebAudio gebaut und kommt ohne Dateien aus. Er startet mit dem e
       S.preview = 'C';
       return S;
     },
-    play() { return toPlay(storyBase(), 2, [[1, 'SK']]); },
+    play() {
+      const S = toPlay(storyBase(), 2, [[1, 'SK']]);
+      S.hands = SERIES_IN_PLAY();
+      T.book(S);
+      return S;
+    },
     won() { return toPlay(storyBase(), 2, [[1, 'SK'], [2, 'SD'], [0, 'SA']]); },
     kontra() {
       const S = toPlay(storyBase(), 0, [[0, 'CB']]);
@@ -2769,7 +2970,30 @@ Der Ton ist mit WebAudio gebaut und kommt ohne Dateien aus. Er startet mit dem e
       return S;
     },
     end() { return toPlay(storyBase(), 10); },
-    liste() { return toPlay(storyBase(), 10); },
+    baguette() {
+      const S = toPlay(storyBase(), 10);
+      S.phase = 'end'; S.turn = null;
+      S.result = T.resultOf(S);
+      S.hands = SERIES_BEFORE_BAGUETTE();
+      T.book(S, T.gameRow(S, S.hands.length + 1));
+      S.seats[1].bell = true;
+      return S;
+    },
+    'baguette-eingepasst'() {
+      const S = T.fresh();
+      S.phase = 'passed'; S.noPos = true; S.bock = null;
+      S.seats.forEach((s) => { s.backs = 0; });
+      S.hands = SERIES_BEFORE_PASS();
+      T.book(S, { n: S.hands.length + 1, passed: true });
+      return S;
+    },
+    liste() { return SETUP.baguette(); },
+    'tisch-zu'() {
+      const S = SETUP.baguette();
+      return closedTable(S.listeRows.map((r) => ({ ...r, fresh: false })));
+    },
+    /* nine passed-in hands in a row: each of the three earns a Baguette */
+    'tisch-zu-ohne-spiel'() { return closedTable(T.breadSeries(Array.from({ length: 9 }, () => ({ passed: true }))).rows); },
     call() { const S = toPlay(storyBase(), 4, [[0, 'C10'], [1, 'S7']]); S.call = true; return S; },
     callagent() {
       const S = SETUP.call();
@@ -2874,12 +3098,15 @@ Der Ton ist mit WebAudio gebaut und kommt ohne Dateien aus. Er startet mit dem e
     agent() { T.S.thinking = 2; T.renderAll(); },
     end() { T.S.result = null; T.finish(); },
     liste() { T.finishSilently(); T.showListe(true); },
+    baguette() { T.showEnd(); },
+    'tisch-zu'() { T.showClosed(); },
+    'tisch-zu-ohne-spiel'() { T.showClosed(); },
   };
 
   T.finishSilently = function () {
     const S = T.S;
     S.phase = 'end'; S.turn = null;
-    S.result = R.settle({ game: S.game, declarer: S.declarer, course: S.course, pressed: S.pressed, declarerCards: S.declCards, kontra: S.kontra, re: S.re, bock: !!S.bock, bid: S.bid.value });
+    S.result = T.resultOf(S);
     T.renderAll();
   };
 
@@ -2952,6 +3179,9 @@ Der Ton ist mit WebAudio gebaut und kommt ohne Dateien aus. Er startet mit dem e
     kontra: async () => { T.S.turn = null; T.renderAll(); await T.wait(700); T.S.turn = 1; T.playStep(); },
     end: () => T.finish(),
     liste: () => { T.finishSilently(); T.showListe(true); },
+    baguette: () => T.showEnd(),
+    'tisch-zu': () => T.showClosed(),
+    'tisch-zu-ohne-spiel': () => T.showClosed(),
     call: async () => { T.S.turn = 2; T.renderAll(); T.showPicker(true); await T.wait(1600); T.knock(2); await T.wait(800); T.playStep(); },
     agent: () => T.playStep(),
     'bid-hear': () => {},
@@ -3003,7 +3233,8 @@ Der Ton ist mit WebAudio gebaut und kommt ohne Dateien aus. Er startet mit dem e
       re: () => T.sayRe(),
       kontra: () => T.sayKontra(0),
       next: () => T.showListe(true),
-      newhand: () => { T.closeSheet(); const rows = S.listeRows; const series = S.series + 1; T.S = storyBase(); T.S.listeRows = rows; T.S.series = series; T.app.classList.remove('result-good', 'result-bad'); T.renderAll(); T.runDeal(true); },
+      knock: () => T.knock(+act.dataset.seat),
+      newhand: () => { T.closeSheet(); const rows = S.listeRows; const series = S.series + 1; T.S = storyBase(); T.S.listeRows = rows; T.S.hands = S.hands?.map((h) => ({ ...h, fresh: false })); if (S.hands) T.book(T.S); T.S.series = series; T.app.classList.remove('result-good', 'result-bad'); T.renderAll(); T.runDeal(true); },
       always: () => { S.always = act.checked; T.toast(S.always ? '„immer weiter“: das nächste Spiel startet von selbst' : '„immer weiter“ aus'); },
       newtable: () => go('wait'), sit: () => go('wait'), joinlink: () => go('wait'), send: () => go('wait'),
     };
@@ -3025,6 +3256,7 @@ Der Ton ist mit WebAudio gebaut und kommt ohne Dateien aus. Er startet mit dem e
     T.app.classList.toggle('in-call', !!T.S.call);
     T.app.classList.toggle('windows', !!T.S.windows);
     T.app.classList.toggle('watching', !!T.S.watch);
+    T.app.classList.toggle('bread-table', !!T.S.bread);
     return T.S;
   }
 
@@ -3052,11 +3284,12 @@ Der Ton ist mit WebAudio gebaut und kommt ohne Dateien aus. Er startet mit dem e
     { n: 3, id: 'deal', title: 'Geben', text: 'Jonas gibt: die Päckchen fliegen 3 – Skat 2 – 4 – 3 im Uhrzeigersinn, die Stufe leuchtet auf dem Tuch mit. Am Ende drehen sich deine Karten in einer Welle um und sortieren sich.', states: [['deal', 'Geben']], try: '<b>Nochmal geben</b> wiederholt die Runde, <b>Zum Reizen</b> geht weiter.' },
     { n: 4, id: 'bid', title: 'Reizen', text: 'Der Reizwert steht groß in Messing auf dem Tuch, die Sprechblasen zeigen, wer was gesagt hat, und wer weg ist, wird grau. Die Reizleiste trägt jeden gültigen Wert; grün unterlegt ist, was dein Blatt erreicht, kleine Fähnchen zeigen, welches Spiel wie weit reicht. Ein gewählter Wert bietet „↑ X“ (Sprung) und „bis X“ (deine Grenze, als Nadel auf der Leiste).', states: [['bid-say', 'Du sagst · Sprung'], ['bid-hear', 'Du hörst']], try: 'Tippe einen Wert auf der Leiste, dann <b>↑</b> für den Sprung oder <b>bis</b> für deine Grenze. Jonas hält bis 27.' },
     { n: 5, id: 'skat', title: 'Skat, Drücken, Ansagen', text: 'Aufnehmen oder Hand, mit einem Tipp. Die zwei Skatkarten tragen ein Messingschild „Skat“, bis gedrückt ist; die gedrückten Augen zählen sichtbar mit. Beim Ansagen wirft die Lampe das gewählte Spiel aufs Tuch, das Blatt sortiert sich danach, und der Wert zeigt ein Häkchen, sobald er den Reizwert trägt.', states: [['skat', 'Skat oder Hand'], ['press', 'Zwei drücken'], ['declare', 'Ansagen']], try: 'Tippe ♥ oder Grand und sieh, wie sich Blatt, Projektion und Wert ändern; <b>Ansagen</b> startet das Spiel.' },
-    { n: 6, id: 'play', title: 'Ausspielen', text: 'Wer dran ist, steht im Lichtkegel. Spielbare Karten heben sich, die anderen sinken ins Dunkle, und die Leiste sagt warum („Pik bedienen“). Karten fliegen im Bogen mit Schatten aufs Tuch; der Stich sammelt sich, dreht sich um und gleitet zum Gewinner, dessen Stapel sichtbar wächst.', states: [['play', 'Du bist dran'], ['won', 'Stich gewonnen']], try: 'Spiel ♠A oder ♠10 – danach läuft das Spiel mit Mara und Jonas bis zur Abrechnung weiter. Tippe außerhalb deines Zugs eine Karte: sie ist vorgemerkt und fällt, sobald du dran bist.' },
+    { n: 6, id: 'play', title: 'Ausspielen', text: 'Wer dran ist, steht im Lichtkegel. Spielbare Karten heben sich, die anderen sinken ins Dunkle, und die Leiste sagt warum („Pik bedienen“). Karten fliegen im Bogen mit Schatten aufs Tuch; der Stich sammelt sich, dreht sich um und gleitet zum Gewinner, dessen Stapel sichtbar wächst. Im Zustand „Du bist dran“ spielt der Tisch mit der Hausregel „Brötchen und Baguette“: neben jedem Deckel liegen drei Plätze für Brötchen; Mara hat zwei, Jonas eins, du keins. Der Deckel mit dem Stand liegt an jedem Tisch, auch ohne die Hausregel.', states: [['play', 'Du bist dran'], ['won', 'Stich gewonnen']], try: 'Spiel ♠A oder ♠10 – danach läuft das Spiel mit Mara und Jonas bis zur Abrechnung weiter. Tippe außerhalb deines Zugs eine Karte: sie ist vorgemerkt und fällt, sobald du dran bist.' },
     { n: 7, id: 'kontra', title: 'Kontra', text: 'Mara knallt einen Stempel aufs Tuch, der Tisch zuckt. Kontra bleibt als roter Stempel an ihrem Platz und oben in der Leiste; dir leuchtet jetzt die Taste Re, bis zu deiner nächsten Karte.', states: [['kontra', 'Kontra gesagt']], try: 'Tippe <b>Re</b> – der blaue Stempel landet daneben.' },
-    { n: 8, id: 'end', title: 'Abrechnung und Liste', text: 'Gewonnen oder verloren in einem Wort, der Wert groß darunter, die Augen als Balken mit der 61 in der Mitte, die Rechnung Schritt für Schritt und der ganze Spielverlauf Stich für Stich. Die Liste ist ein echter Skatblock mit Bleistift, Bockrunden als Kringel.', states: [['end', 'Ergebnis'], ['liste', 'Liste']], try: '<b>Weiter</b> trägt das Spiel in die Liste ein; „immer weiter“ startet das nächste Spiel von selbst.' },
+    { n: 8, id: 'end', title: 'Abrechnung und Liste', text: 'Gewonnen oder verloren in einem Wort, der Wert groß darunter, die Augen als Balken mit der 61 in der Mitte, die Rechnung Schritt für Schritt und der ganze Spielverlauf Stich für Stich. Die Liste ist ein echter Skatblock mit Bleistift, Bockrunden als Kringel. Mit „Brötchen und Baguette“ landet beim neunten Spiel in Folge ohne Alleinspiel der Stempel „Baguette!“ am Stuhl, der Deckel zieht die 50 gleich ab, und die Liste führt die Strafe als eigene Zeile mit dem Baguette statt der Nummer.', states: [['end', 'Ergebnis'], ['baguette', 'Baguette'], ['baguette-eingepasst', 'Baguette · eingepasst'], ['liste', 'Liste']], try: '<b>Weiter</b> trägt das Spiel in die Liste ein; „immer weiter“ startet das nächste Spiel von selbst.' },
     { n: 9, id: 'call', title: 'Im Videocall', text: 'Jedes Video sitzt am Stuhl seines Spielers, als aufrechtes, abgerundetes Fenster, das gerade zum Bildschirm steht – nie schräg im Tuch. Der Lichtkegel und der goldene Rahmen zeigen, wer dran ist. Deine eigene Kamera liegt klein neben deinem Blatt, Mikro und Kamera bleiben einen Tipp entfernt. Bierdeckel fliegen genauso über den Tisch.', states: [['call', 'Videos an den Stühlen'], ['callagent', 'Agent am Stuhl'], ['callwatch', 'Zuschauer']], try: 'Wirf einen Bierdeckel – „Klopfen“ lässt den Tisch wackeln. Doppelt aufs Tuch tippen klopft auch.' },
     { n: 10, id: 'agent', title: 'Ein Agent überlegt', text: 'Knobel, Maras KI, spielt Grand. Seine Augen wandern, seine Karten heben sich eine nach der anderen, als wöge er ab; das Sechseck und „KI · von Mara“ machen klar, wer da sitzt. Du hast schon dein Ass vorgewählt – es fällt von selbst, sobald du dran bist –, und bis zu deiner ersten Karte leuchtet Kontra.', states: [['agent', 'Knobel überlegt']], try: 'Warte zwei Sekunden: Knobel spielt, und dein vorgewähltes ♣A fällt von allein.' },
+    { n: 11, id: 'tisch-zu', title: 'Der Tisch ist zu', text: 'Die Rangliste der letzten Serie, darunter der Block mit den Strafzeilen und der Weg weiter. „Ohne Spiel“: neunmal in Folge eingepasst, jeder hat ein Baguette, und im Block stehen allein die drei Strafzeilen.', states: [['tisch-zu', 'Mit Spielen'], ['tisch-zu-ohne-spiel', 'Ohne Spiel']], try: '<b>Neuer Tisch</b> führt an den wartenden Tisch.' },
   ];
   let style = 'kneipe';
   try { style = localStorage.getItem('skat-style') || 'kneipe'; } catch (e) { /* storage blocked */ }
