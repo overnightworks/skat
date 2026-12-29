@@ -71,6 +71,25 @@ def test_the_migrated_schema_is_the_one_the_store_writes_to(unmigrated_engine):
         assert compare_metadata(MigrationContext.configure(connection), metadata) == []
 
 
+def test_the_migrated_database_holds_no_trigger_and_no_function_of_its_own(unmigrated_engine):
+    migrate(unmigrated_engine)
+
+    with unmigrated_engine.connect() as connection:
+        triggers = connection.execute(text("SELECT tgname FROM pg_trigger WHERE NOT tgisinternal")).scalars().all()
+        functions = (
+            connection.execute(
+                text(
+                    "SELECT proname FROM pg_proc"
+                    " WHERE pronamespace NOT IN ('pg_catalog'::regnamespace, 'information_schema'::regnamespace)"
+                )
+            )
+            .scalars()
+            .all()
+        )
+
+    assert (triggers, functions) == ([], [])
+
+
 def test_a_migrate_logs_each_line_of_alembics_once(unmigrated_engine, caplog):
     caplog.set_level(logging.INFO, logger="alembic")
 
