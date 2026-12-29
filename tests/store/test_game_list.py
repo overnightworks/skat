@@ -174,7 +174,7 @@ def game(service, transactions, stored):
 
 @pytest.fixture
 def clocked_game(transactions, stored):
-    clocked = TableService(transactions, random_source=random.Random(8), now=lambda: FINISHED_AT)  # noqa: S311 - seeded
+    clocked = TableService(transactions, random_source=random.Random(8), now=lambda: FINISHED_AT)
     return Game(clocked, transactions, stored).declared()
 
 

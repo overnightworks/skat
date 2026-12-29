@@ -55,7 +55,7 @@ def test_the_word_survives_the_next_hand(service, transactions, stored, table_id
     say_continue(service, table_id)
     table = stored(transactions, table_id.value)
 
-    save(transactions, dealt_next(table, drawn_hand(table, random.Random(2))))  # noqa: S311 - a seeded source makes the deal reproducible
+    save(transactions, dealt_next(table, drawn_hand(table, random.Random(2))))
 
     assert seats_that_continue(stored, transactions, table_id) == [MEMBERS_SEAT]
 

@@ -29,7 +29,7 @@ def transactions(engine):
 
 @pytest.fixture
 def service(transactions):
-    return TableService(transactions, random_source=random.Random(8))  # noqa: S311 - a seeded source makes the deal reproducible
+    return TableService(transactions, random_source=random.Random(8))
 
 
 @pytest.fixture
@@ -41,7 +41,7 @@ def clock():
 @pytest.fixture
 def timed_service(transactions, clock):
     """A service stamping the last time of the `clock` list."""
-    return TableService(transactions, random_source=random.Random(8), now=lambda: clock[-1])  # noqa: S311 - a seeded source makes the deal reproducible
+    return TableService(transactions, random_source=random.Random(8), now=lambda: clock[-1])
 
 
 @pytest.fixture

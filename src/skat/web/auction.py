@@ -25,7 +25,7 @@ if TYPE_CHECKING:
 # A bid, hold, pass or play on a table's auction: `TABLES_PATH/{table_id}` plus the step's suffix.
 TABLE_AUCTION_BID_SUFFIX: Final = "/auction/bid"
 TABLE_AUCTION_HOLD_SUFFIX: Final = "/auction/hold"
-TABLE_AUCTION_PASS_SUFFIX: Final = "/auction/pass"  # noqa: S105 - the word for dropping out of the auction and no password
+TABLE_AUCTION_PASS_SUFFIX: Final = "/auction/pass"
 TABLE_AUCTION_PLAY_SUFFIX: Final = "/auction/play"
 # A player's own plan for the auction: `TABLES_PATH/{table_id}` plus this.
 TABLE_AUCTION_PLAN_SUFFIX: Final = "/auction/plan"

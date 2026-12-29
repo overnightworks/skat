@@ -3,7 +3,7 @@ from typing import TYPE_CHECKING, Final
 from skat.table.series_end import AGREE_TO_END_SERIES, END_ANSWER_SECONDS, REFUSE_TO_END_SERIES, SeriesEndCommand
 from skat.web.command_routes import command_route, command_router
 from skat.web.mcp import AGREE_TO_END_SERIES_MARK, REFUSE_TO_END_SERIES_MARK
-from skat.web.tables import CommandRequest, TableIdInPath  # noqa: TC001 - FastAPI reads the mapping's parameter types at runtime
+from skat.web.tables import CommandRequest, TableIdInPath
 
 if TYPE_CHECKING:
     from fastapi import APIRouter

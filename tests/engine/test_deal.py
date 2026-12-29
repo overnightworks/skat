@@ -13,7 +13,7 @@ if TYPE_CHECKING:
 
 
 def seeded(seed: int) -> random.Random:
-    return random.Random(seed)  # noqa: S311 - a seeded source makes the deal reproducible in tests
+    return random.Random(seed)
 
 
 class KeepsOrder(random.Random):

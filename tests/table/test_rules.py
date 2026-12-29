@@ -48,7 +48,7 @@ CLEO = Actor(account_id="account-cleo", display_name="Cleo")
 DORA = Actor(account_id="account-dora", display_name="Dora")
 LEO = Actor(account_id="account-leo", display_name="Leo", kind=OccupantKind.AGENT)
 MIA = Actor(account_id="account-mia", display_name="Mia", kind=OccupantKind.AGENT)
-DRAWN = NewHand(dealer=2, hand=deal(random.Random(3)))  # noqa: S311 - a seeded source makes the deal reproducible
+DRAWN = NewHand(dealer=2, hand=deal(random.Random(3)))
 
 
 def table_with(*seated: tuple[int, Actor]) -> TableRecord:
@@ -159,7 +159,7 @@ class TestDeal:
     def test_a_sit_while_a_hand_runs_is_seat_taken_and_deals_nothing_more(self):
         table = running_hand()
 
-        decision = decide_sit(table, DORA, 2, NewHand(dealer=3, hand=deal(random.Random(4))), SAT_AT)  # noqa: S311 - a seeded source makes the deal reproducible
+        decision = decide_sit(table, DORA, 2, NewHand(dealer=3, hand=deal(random.Random(4))), SAT_AT)
 
         assert (decision.refusal, decision.holder) == (Refusal.SEAT_TAKEN, "Ben")
         assert decision.table == table

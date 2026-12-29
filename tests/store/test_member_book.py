@@ -53,7 +53,7 @@ OWNER_AT_THE_TABLE = frozenset({OPENER.account_id})
 
 @pytest.fixture
 def service(transactions):
-    return TableService(transactions, random_source=random.Random(8), now=lambda: START)  # noqa: S311 - seeded
+    return TableService(transactions, random_source=random.Random(8), now=lambda: START)
 
 
 @pytest.fixture

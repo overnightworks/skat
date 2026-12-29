@@ -224,7 +224,7 @@ class StagedTable:
         self.transactions = PostgresTableTransactions(engine)
         self.service = TableService(
             self.transactions,
-            random_source=random.Random(8),  # noqa: S311 - a seeded source makes the deal reproducible
+            random_source=random.Random(8),
         )
         self.table_id = seated_table_id(self.service, options)
         by_seat = {1: person("Anna"), 2: person("Ben"), 3: person("Cleo")}

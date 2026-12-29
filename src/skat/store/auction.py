@@ -13,7 +13,7 @@ if TYPE_CHECKING:
     from skat.table.records import TableRecord
 
 LIMIT_KIND: Final = "limit"
-PASS_KIND: Final = "pass"  # noqa: S105 - the word for dropping out of the auction and no password
+PASS_KIND: Final = "pass"
 JUMP_KIND: Final = "jump"
 
 # A seat's private plan for the auction, with the account that made it: it is read only while that account still sits
