@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { refreshAll } from "$app/navigation";
+    import { goto } from "$app/navigation";
     import { page } from "$app/state";
     import { onMount } from "svelte";
     import { startOutage, type OutageState } from "#lib/outage.ts";
@@ -18,7 +18,7 @@
         return startOutage({
             address: page.url.href,
             retry: async () => {
-                await refreshAll();
+                await goto(page.url.href, { replace: true });
                 return page.error === null;
             },
             onState: (next) => {

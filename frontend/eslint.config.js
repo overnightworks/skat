@@ -110,6 +110,12 @@ export default ts.config(
         },
     },
     {
+        // The error page retries the very address that failed, which no resolve() call can name. Only a navigation
+        // resets the boundary of a page that threw while rendering; refreshAll() would leave the error page standing.
+        files: ["src/routes/+error.svelte"],
+        rules: { "svelte/no-navigation-without-resolve": ["error", { ignoreGoto: true }] },
+    },
+    {
         files: ["src/**/*.ts"],
         ignores: ["src/lib/looks/**"],
         rules: { "no-restricted-syntax": ["error", styleComparison] },
