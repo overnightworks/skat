@@ -1,9 +1,8 @@
 import { inDisplayOrder } from "#lib/handOrder.ts";
 import type { SideNames } from "#lib/playView.ts";
+import { TRICKS_IN_A_GAME } from "#lib/wire.ts";
 import { listFormat, words } from "#lib/words.ts";
 import type { Card, CardState, Game, GameEnding, GameSheet, Sides } from "../routes/(start)/tables.ts";
-
-const TRICKS_IN_A_GAME = 10;
 
 // `typed` is false where no name was stored and skat's own word stands for the seat.
 export type SheetSeat = { seat: number; name: string; typed: boolean; initial: string };

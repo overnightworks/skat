@@ -1,9 +1,8 @@
-import { GAME_TOKENS } from "#lib/wire.ts";
+import { GAME_TOKENS, SKAT_SIZE } from "#lib/wire.ts";
 import { words } from "#lib/words.ts";
 import {
     declarerStage,
     gameWord,
-    SKAT_SIZE,
     type Announcement,
     type Card,
     type DeclaringStep,

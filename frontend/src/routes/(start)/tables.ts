@@ -20,6 +20,7 @@ import {
     AUTH_START_PATH,
     LOGIN_PATH,
     REFUSAL_TOKENS,
+    SKAT_SIZE,
     type ANNOUNCEMENT_TOKENS,
     type LEVEL_TOKENS,
     type GAME_TOKENS,
@@ -66,7 +67,6 @@ import { words } from "#lib/words.ts";
 const SIGNED_OUT_STATUS = 401;
 export const NOT_FOUND_STATUS = 404;
 export const CONFLICT_STATUS = 409;
-export const SKAT_SIZE = 2;
 // A refusal this soon after the page was reached through an automatic sign-in shows the sign-in page instead
 // of navigating again: a session the sign-in just made and the server refuses at once would otherwise loop forever.
 const RESIGN_IN_WINDOW_MILLISECONDS = 30_000;

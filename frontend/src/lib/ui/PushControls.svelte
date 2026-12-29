@@ -1,9 +1,9 @@
 <script lang="ts">
     import { mayDeclareGrandHand, pushStage } from "#lib/pushView.ts";
     import ArmedKey from "#lib/ui/ArmedKey.svelte";
+    import { SKAT_SIZE } from "#lib/wire.ts";
     import { words } from "#lib/words.ts";
     import {
-        SKAT_SIZE,
         takePushingStep,
         togglePicked,
         type Card,

@@ -1,6 +1,6 @@
 <script lang="ts">
     import { words } from "#lib/words.ts";
-    import { SKAT_SIZE } from "../../routes/(start)/tables.ts";
+    import { SKAT_SIZE } from "#lib/wire.ts";
     import PathIcon from "./PathIcon.svelte";
     import StepKey from "./StepKey.svelte";
 
