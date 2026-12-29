@@ -5,7 +5,7 @@ import type { Place } from "#lib/takt/timeline.ts";
 import { includesCard, type Card } from "../../routes/(start)/tables.ts";
 import { placeAt, type Anchor } from "./anchors.ts";
 import { drawnAlike, faceUpIn, ofOneGame, type HeldCards, type PlacesBefore } from "./heldPlaces.svelte.ts";
-import { markedAt, playAt, playPartsAt, type Ending } from "./moments.ts";
+import { markedAt, playAt, playPartsAt, rest, type Ending } from "./moments.ts";
 
 /** What the hands' moments read of the page, each as it stands when it is asked. */
 export interface HandReadings {
@@ -131,10 +131,6 @@ export function handMoments(readings: HandReadings): void {
     let waiting: Move[] = [];
     const sliding: Ending[] = [];
     const carried: Ending[] = [];
-
-    const rest = (playing: Ending[]): void => {
-        for (const end of playing.splice(0)) end();
-    };
 
     $effect(() => {
         const now = drawingOf(readings);
