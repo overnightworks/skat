@@ -290,7 +290,8 @@
         margin-top: var(--felt-down);
     }
 
-    /* The declarer's panel does not move down with the felt, so under it the skat keeps its own place, off its keys. */
+    /* The declarer's panel does not move down with the felt, so under it the push is undone: the skat lies no further
+       down than without the call. There it can still reach some of the panel's keys. */
     [data-look="lampe"][data-framed="true"]:has(.declare) .skat {
         margin-top: 0;
     }
