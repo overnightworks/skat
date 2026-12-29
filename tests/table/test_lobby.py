@@ -205,12 +205,12 @@ class TestAnEntry:
 
 
 class TestWhoIsAway:
-    def test_a_chair_is_away_when_its_occupant_is_not_present_and_never_the_callers_own(self, lobby):
+    def test_a_chair_is_away_when_its_occupant_is_not_present_the_callers_own_too(self, lobby):
         lobby.put(1, undealt())
 
         (entry,) = lobby.entries(MIDDLEHAND, connected={table_id_of(1).value: frozenset({FOREHAND})})
 
-        assert [chair.is_away for chair in entry.chairs] == [False, True, False]
+        assert [chair.is_away for chair in entry.chairs] == [True, True, False]
 
     def test_an_agent_with_a_live_lease_is_not_away(self):
         lobby = Lobby(leases=frozenset({REARHAND}))
@@ -218,14 +218,14 @@ class TestWhoIsAway:
 
         (entry,) = lobby.entries(MIDDLEHAND)
 
-        assert [chair.is_away for chair in entry.chairs] == [False, False, True]
+        assert [chair.is_away for chair in entry.chairs] == [True, False, True]
 
     def test_the_connections_of_another_table_make_nobody_present_here(self, lobby):
         lobby.put(1, undealt())
 
         (entry,) = lobby.entries(MIDDLEHAND, connected={table_id_of(2).value: frozenset({REARHAND, FOREHAND})})
 
-        assert [chair.is_away for chair in entry.chairs] == [False, True, True]
+        assert [chair.is_away for chair in entry.chairs] == [True, True, True]
 
 
 class TestTheEnd:

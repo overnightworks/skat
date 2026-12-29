@@ -1,6 +1,7 @@
 // The start page's lists of the tables a member sits at and of the open tables: the stream they come on and what each
 // card says.
 
+import { possessive } from "#lib/openChair.ts";
 import { withMinus } from "#lib/result.ts";
 import { openStream, type StreamRefusal } from "#lib/stream.ts";
 import { tableRules, type RuleChip } from "#lib/tableRules.ts";
@@ -19,8 +20,6 @@ import { words } from "#lib/words.ts";
 const MILLISECONDS_PER_SECOND = 1_000;
 const SECONDS_PER_MINUTE = 60;
 const MILLISECONDS_PER_DAY = 86_400_000;
-// A name that ends in one of these takes the catalog's sibilant sentence where another takes the plain one.
-const SIBILANT_ENDINGS = /[sßxz]$/i;
 
 export type LobbyChair = LobbyChairAnswer;
 export type LobbyTable = LobbyTableAnswer;
@@ -95,13 +94,9 @@ export function watchLobby(
     });
 }
 
-function isSibilant(name: string): boolean {
-    return SIBILANT_ENDINGS.test(name);
-}
-
 export function titleOf(name: string | null): string {
     if (name === null) return words["lobby.titleNameless"];
-    return isSibilant(name) ? words["lobby.titleSibilant"]({ name }) : words["lobby.title"]({ name });
+    return words["lobby.title"]({ owner: possessive(name) });
 }
 
 // Whole days rounded down; below a day, and once the end has passed, the table ends today.
@@ -123,17 +118,8 @@ function progressOf(table: Pick<LobbyTable, "game_number" | "game_count">): stri
     return words["lobby.progress"]({ game: String(table.game_number), count: table.game_count });
 }
 
-// The stream never marks the own chair away; it is away where its hold runs or where nobody is at a dealt table.
-function isAway(chair: LobbyChair, table: Pick<LobbyTable, "ends_at">): boolean {
-    if (chair.is_away) return true;
-    return chair.is_mine && ((chair.hold_seconds_left ?? null) !== null || table.ends_at !== null);
-}
-
 function otherSeatFreeIn(name: string, minutes: number): string {
-    const gaps = { name, minutes: String(minutes) };
-    return isSibilant(name)
-        ? words["lobby.otherSeatFreeInSibilant"](minutes, gaps)
-        : words["lobby.otherSeatFreeIn"](minutes, gaps);
+    return words["lobby.otherSeatFreeIn"](minutes, { owner: possessive(name), minutes: String(minutes) });
 }
 
 function holdOf(chair: LobbyChair, heldMilliseconds: number): SeatCard["hold"] {
@@ -150,12 +136,7 @@ function holdOf(chair: LobbyChair, heldMilliseconds: number): SeatCard["hold"] {
     };
 }
 
-function seatOf(
-    chair: LobbyChair,
-    table: Pick<LobbyTable, "ends_at">,
-    heldMilliseconds: number,
-    sitLabel: string | null,
-): SeatCard {
+function seatOf(chair: LobbyChair, heldMilliseconds: number, sitLabel: string | null): SeatCard {
     const name = chair.occupant_name;
     return {
         seat: chair.seat,
@@ -165,7 +146,7 @@ function seatOf(
         initial: name === null ? "" : name.slice(0, 1),
         agent: chair.occupant_kind === "agent",
         turn: chair.is_turn,
-        away: isAway(chair, table),
+        away: chair.is_away,
         total: chair.total === null ? null : withMinus(chair.total),
         hold: holdOf(chair, heldMilliseconds),
         stopped: chair.turn_state?.stopped ?? null,
@@ -202,7 +183,7 @@ export function cardOf(table: LobbyTable, nowMilliseconds: number, heldMilliseco
         progress: progressOf(table),
         watchers: null,
         rules: [],
-        seats: table.chairs.map((chair) => seatOf(chair, table, heldMilliseconds, null)),
+        seats: table.chairs.map((chair) => seatOf(chair, heldMilliseconds, null)),
         chips: chipsOf(table, nowMilliseconds),
     };
 }
@@ -234,7 +215,7 @@ export function openCardOf(table: OpenTable, heldMilliseconds: number): Card {
         progress: progressOf(table),
         watchers: table.watchers,
         rules: tableRules(table.options, null).chips,
-        seats: table.chairs.map((chair) => seatOf(outsideChairOf(chair), table, heldMilliseconds, sitLabel)),
+        seats: table.chairs.map((chair) => seatOf(outsideChairOf(chair), heldMilliseconds, sitLabel)),
         chips: openChipsOf(table),
     };
 }

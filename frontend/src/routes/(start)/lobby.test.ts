@@ -84,20 +84,11 @@ function openTableOf(overrides: Partial<OpenTable> = {}): OpenTable {
     };
 }
 
-function ownChairOf(table: LobbyTable): LobbyChair {
-    const own = table.chairs.find((chair) => chair.is_mine);
-    if (own === undefined) throw new Error("the table has no own chair");
-    return own;
-}
-
 describe("titleOf", () => {
     it.each([
         ["Ben", "Bens Tisch"],
-        ["Max", "Max' Tisch"],
-        ["Strauß", "Strauß' Tisch"],
-        ["Lars", "Lars' Tisch"],
-        ["Lenz", "Lenz' Tisch"],
-        ["LARS", "LARS' Tisch"],
+        ["Alice", "Alice’ Tisch"],
+        ["Max", "Max’ Tisch"],
         [null, "Tisch"],
     ])("reads %s as %s", (name, title) => {
         expect(titleOf(name)).toBe(title);
@@ -209,29 +200,10 @@ describe("cardOf", () => {
         expect(cardOf(tableOf({ chairs }), NOW, 0).seats[0]?.stopped).toBe(expected);
     });
 
-    describe("away marks", () => {
-        it("marks every chair the stream marks away", () => {
-            const chairs = [chairOf(0, { is_away: true }), chairOf(1), chairOf(2, { is_mine: true })];
+    it("marks away exactly the chairs the stream marks away, the own one too", () => {
+        const chairs = [chairOf(0, { is_away: true }), chairOf(1), chairOf(2, { is_mine: true, is_away: true })];
 
-            expect(cardOf(tableOf({ chairs }), NOW, 0).seats.map((seat) => seat.away)).toEqual([true, false, false]);
-        });
-
-        it("marks the own chair when its hold runs", () => {
-            const table = tableOf();
-            ownChairOf(table).hold_seconds_left = 240;
-
-            expect(cardOf(table, NOW, 0).seats[2]?.away).toBe(true);
-        });
-
-        it("marks the own chair when nobody is there and the table has its end", () => {
-            const table = tableOf({ ends_at: new Date(NOW + 41 * DAY).toISOString() });
-
-            expect(cardOf(table, NOW, 0).seats[2]?.away).toBe(true);
-        });
-
-        it("leaves the own chair unmarked where somebody is there", () => {
-            expect(cardOf(tableOf(), NOW, 0).seats[2]?.away).toBe(false);
-        });
+        expect(cardOf(tableOf({ chairs }), NOW, 0).seats.map((seat) => seat.away)).toEqual([true, false, true]);
     });
 
     describe("the minutes of a hold", () => {
@@ -259,14 +231,14 @@ describe("cardOf", () => {
             expect(seats[0]?.hold?.title).toBe("Annas Platz wird in 5 Minuten frei");
         });
 
-        it("titles the place of a person whose name ends in a sibilant with an apostrophe", () => {
+        it("titles another's place with the genitive the table writes", () => {
             const table = tableOf({
                 dealt: false,
                 game_number: 0,
                 chairs: [chairOf(0, { occupant_name: "Max", is_away: true, hold_seconds_left: 300 })],
             });
 
-            expect(cardOf(table, NOW, 0).seats[0]?.hold?.title).toBe("Max' Platz wird in 5 Minuten frei");
+            expect(cardOf(table, NOW, 0).seats[0]?.hold?.title).toBe("Max’ Platz wird in 5 Minuten frei");
         });
 
         it("counts down with the time the page has held the list", () => {

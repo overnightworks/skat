@@ -5,20 +5,41 @@ from typing import TYPE_CHECKING
 from skat.web.words import SOURCE_LANGUAGE, text
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
+    from typing import Literal
+
     from playwright.sync_api import Locator, Page
 
     from skat.web.words import Language
 
 
-def title_of(owner: str, language: Language = SOURCE_LANGUAGE) -> str:
-    return text(
-        language, "lobby.titleSibilant" if owner.lower().endswith(("s", "ß", "x", "z")) else "lobby.title", name=owner
+type AriaRole = Literal["button", "heading", "link"]
+
+
+def titles_of(owner: str, language: Language = SOURCE_LANGUAGE) -> tuple[str, ...]:
+    """The titles the table `owner` opened may carry, one per form of the genitive; which form a name takes is the
+    page's to decide, and only one of them is ever on it.
+    """
+    return tuple(
+        text(language, "lobby.title", owner=text(language, genitive, name=owner))
+        for genitive in ("table.possessive", "table.possessiveApostrophe")
     )
+
+
+def _named_by_title(
+    scope: Page | Locator,
+    role: AriaRole,
+    owner: str,
+    language: Language,
+    name_of: Callable[[str], str],
+) -> Locator:
+    first, second = (scope.get_by_role(role, name=name_of(title), exact=True) for title in titles_of(owner, language))
+    return first.or_(second)
 
 
 def title_heading(scope: Page | Locator, owner: str, language: Language = SOURCE_LANGUAGE) -> Locator:
     """The heading of the public table `owner` opened; a private table's heading carries its lock's name too."""
-    return scope.get_by_role("heading", name=title_of(owner, language), exact=True)
+    return _named_by_title(scope, "heading", owner, language, lambda title: title)
 
 
 def own_entry(person: Page, owner: str) -> Locator:
@@ -26,8 +47,9 @@ def own_entry(person: Page, owner: str) -> Locator:
 
     An account keeps the tables of every test that signed in as it, so a test names each opener as no other does.
     """
-    name = text(SOURCE_LANGUAGE, "lobby.openTable", title=title_of(owner))
-    return person.get_by_role("link", name=name, exact=True)
+    return _named_by_title(
+        person, "link", owner, SOURCE_LANGUAGE, lambda title: text(SOURCE_LANGUAGE, "lobby.openTable", title=title)
+    )
 
 
 def open_card(person: Page, owner: str, language: Language = SOURCE_LANGUAGE) -> Locator:
@@ -37,5 +59,4 @@ def open_card(person: Page, owner: str, language: Language = SOURCE_LANGUAGE) ->
 
 def sit_keys(scope: Page | Locator, owner: str, language: Language = SOURCE_LANGUAGE) -> Locator:
     """The keys that sit a person at the open table `owner` opened, one per free chair."""
-    name = text(language, "lobby.sitAt", title=title_of(owner, language))
-    return scope.get_by_role("button", name=name, exact=True)
+    return _named_by_title(scope, "button", owner, language, lambda title: text(language, "lobby.sitAt", title=title))
