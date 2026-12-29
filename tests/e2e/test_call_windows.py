@@ -14,7 +14,7 @@ from skat.engine.games import GameKind
 from skat.table.asking import ASK_AGAIN_AFTER
 from skat.table.auction import AuctionAction
 from skat.web.auction import TABLE_AUCTION_BID_SUFFIX, TABLE_AUCTION_PASS_SUFFIX
-from skat.web.declaring import TABLE_DECLARING_TAKE_SUFFIX
+from skat.web.declaring import TABLE_DECLARING_PUT_BACK_SUFFIX, TABLE_DECLARING_TAKE_SUFFIX
 from skat.web.nudging import TABLE_NUDGE_SUFFIX
 from skat.web.tables import TABLE_PAGE_PREFIX
 from tests.e2e.support.bidding import BiddingTable, dealt_table, send, step
@@ -78,6 +78,8 @@ def screen_of(form_factor: dict[str, Any]) -> tuple[int, int]:
 
 # The call app's frames on a phone and a desktop, and a phone's and a desktop's screen, filled.
 SIZES = [*HOPIN_FRAME_SIZES.values(), screen_of(PHONE), screen_of(DESKTOP)]
+# The call's frame on the smallest phone and a phone's screen, filled.
+PHONE_SIZES = [HOPIN_FRAME_SIZES["374x564"], screen_of(PHONE)]
 # An upright frame a little taller than the smallest phone's, which is still too short for the bid panel.
 SHORT_UPRIGHT_FRAME = (390, 760)
 # Names longer than any box of the surface, for the opener and the two who join.
@@ -278,6 +280,19 @@ def expect_the_badge_to_cut_nothing_but_names(page: Page, frame: Frame, *, held:
         if found := frame.locator(".badge").evaluate(BADGE_FAULTS, names):
             faults[f"{width}x{height}"] = found
     assert faults == {}
+
+
+def expect_the_skat_off_every_waited_key(page: Page, frame: Frame, shots: Path, state: str) -> None:
+    """On a phone the face-down skat is painted over no key of the panel which the table waits for."""
+    place_every_seat(page)
+    expect(frame.locator(".skat-card")).to_have_count(2)
+    # Taps pass through the skat, so only for this reading does a hit test see where its cards are painted.
+    frame.locator(".skat").evaluate("skat => skat.style.pointerEvents = 'auto'")
+    for width, height in at_every_size(page, frame, sizes=PHONE_SIZES):
+        page.screenshot(path=shots / f"{state}-{width}x{height}.png")
+        for down in (0.1, 0.5, 0.9):
+            under = lain_over(frame, ".declare button", across=(0.1, 0.25, 0.5, 0.75, 0.9), down=down)
+            assert under == [], f"{state} at {width}x{height}, {down} down"
 
 
 def rings_of(frame: Frame) -> list[dict[str, Any]]:
@@ -821,6 +836,55 @@ def test_the_viewers_own_laid_card_stays_off_their_own_plate(
             page.screenshot(path=shots / f"own-card-{width}x{height}.png")
             over_the_plate = covered_by(frame, ".chair[data-mine='true'] .card", (".trick .laid",))
             assert over_the_plate == [], f"{width}x{height}"
+    assert page_errors == []
+
+
+def test_the_skat_lies_on_no_key_the_declarer_is_waited_for_on_a_phone(
+    open_person: Callable[..., Page],
+    framing_server: RunningServer,
+    browser_coverage: BrowserCoverage,
+    page_errors: list[str],
+    output_path: str,
+) -> None:
+    shots = shots_in(output_path)
+    table = dealt_table(open_person, framing_server, page_errors, {**PHONE, "server": framing_server})
+    declarer = table.middlehand
+    step(declarer, table, AuctionAction.BID, VALID_BIDS[0])
+    step(table.forehand, table, AuctionAction.PASS)
+    step(table.rearhand, table, AuctionAction.PASS)
+    with in_a_call(declarer, browser_coverage, framing_server, table.id, page_errors) as (page, frame):
+        expect_the_skat_off_every_waited_key(page, frame, shots, "choosing")
+
+    send(declarer, table, TABLE_DECLARING_TAKE_SUFFIX, {"version": table.answer_to(declarer)["version"]})
+    answer = table.answer_to(declarer)
+    put_back = {"version": answer["version"], "cards": answer["hand"]["own_cards"][:2]}
+    send(declarer, table, TABLE_DECLARING_PUT_BACK_SUFFIX, put_back)
+    with in_a_call(declarer, browser_coverage, framing_server, table.id, page_errors) as (page, frame):
+        expect_the_skat_off_every_waited_key(page, frame, shots, "declaring")
+    assert page_errors == []
+
+
+def test_the_skat_lies_on_no_key_of_the_ramsch_s_pushing_on_a_phone(
+    open_person: Callable[..., Page],
+    member_of: Callable[[Page], SignedInMember],
+    framing_server: RunningServer,
+    browser_coverage: BrowserCoverage,
+    page_errors: list[str],
+    output_path: str,
+) -> None:
+    table = RamschStageTable(
+        open_person,
+        framing_server,
+        member_of,
+        page_errors,
+        {**PHONE, "server": framing_server},
+        rule="jacks-stay",
+        console=False,
+    )
+    table_id = table.api_path.rsplit("/", 1)[1]
+    forehand = table.pages[table.seat_of("forehand")]
+    with in_a_call(forehand, browser_coverage, framing_server, table_id, page_errors) as (page, frame):
+        expect_the_skat_off_every_waited_key(page, frame, shots_in(output_path), "pushing")
     assert page_errors == []
 
 

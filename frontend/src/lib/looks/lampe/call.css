@@ -290,6 +290,11 @@
         margin-top: var(--felt-down);
     }
 
+    /* The declarer's panel does not move down with the felt, so under it the skat keeps its own place, off its keys. */
+    [data-look="lampe"][data-framed="true"]:has(.declare) .skat {
+        margin-top: 0;
+    }
+
     /* A free chair's keys hang under its plate, lower than anything else of a far chair: what the table waits for
        stands under them. */
     [data-look="lampe"][data-framed="true"]:has(.free-acts) .plaque-row {
