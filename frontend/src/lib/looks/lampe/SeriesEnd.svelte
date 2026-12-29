@@ -29,7 +29,6 @@
             {@const weiter = end.weiter}
             <button type="button" class="weiter" disabled={!weiter.pressable} onclick={intents.weiter}>
                 <svg viewBox="0 0 24 24" focusable="false" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7" /></svg>
-                <!-- eslint-disable-next-line @typescript-eslint/no-unnecessary-template-expression -- a bare {weiter.word} compiles to a `?? ""` branch no word can take -->
                 {`${weiter.word}`}
             </button>
         {:else if end.weiter?.kind === "wait"}
@@ -44,7 +43,6 @@
                     <path d="M4.5 4v16M4.5 13.5h8.5v6.5" />
                     <path d="M18.5 15V4M15 7.5l3.5-3.5L22 7.5" />
                 </svg>
-                <!-- eslint-disable-next-line @typescript-eslint/no-unnecessary-template-expression -- a bare {words[key]} compiles to a `?? ""` branch no word can take -->
                 {`${words["table.stopPlaying"]}`}
             </button>
         {/if}

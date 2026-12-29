@@ -116,7 +116,6 @@
                                 {#if chosen}
                                     <RuleMark id="official" />
                                 {/if}
-                                <!-- eslint-disable-next-line @typescript-eslint/no-unnecessary-template-expression -- a bare {pill.word} compiles to a `?? ""` branch no pill can take -->
                                 {`${pill.word}`}
                             </label>
                         {/each}
