@@ -177,7 +177,7 @@ def waiting_table(opener: str, hold_seconds_left: dict[int, int] | None = None) 
             is_mine=mine,
             ready=False,
             total=None,
-            is_away=name is not None and not mine,
+            is_away=name is not None,
             is_turn=False,
             hold_seconds_left=holds.get(seat),
         )
@@ -227,7 +227,16 @@ def test_every_away_chair_of_an_undealt_table_says_its_minutes_and_a_lost_line_k
     card = own_entry(person, "Mara")
     expect(card.get_by_title(SEAT_AWAY, exact=True)).to_have_count(2)
     expect(
-        card.get_by_title(text(SOURCE_LANGUAGE, "lobby.otherSeatFreeIn", count=5, minutes="5", name="Mara"), exact=True)
+        card.get_by_title(
+            text(
+                SOURCE_LANGUAGE,
+                "lobby.otherSeatFreeIn",
+                count=5,
+                minutes="5",
+                owner=text(SOURCE_LANGUAGE, "table.possessive", name="Mara"),
+            ),
+            exact=True,
+        )
     ).to_have_text(text(SOURCE_LANGUAGE, "lobby.minutesLeft", count=5, minutes="5"))
     expect(
         card.get_by_title(text(SOURCE_LANGUAGE, "lobby.ownSeatFreeIn", count=4, minutes="4"), exact=True)
