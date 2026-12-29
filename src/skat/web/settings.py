@@ -74,7 +74,7 @@ def _require_absolute_path(path: Path) -> Path:
 
 def _require_postgres_url_without_password(url: str) -> str:
     try:
-        parsed = make_url(url, keep_blank_values=True)  # NOSONAR(S930) SQLAlchemy 2.1 declares keep_blank_values
+        parsed = make_url(url)
     except ArgumentError, ValueError:
         # The parser's messages quote parts of the URL, which may hold the password.
         raise ValueError("must be a postgresql URL") from None
@@ -85,7 +85,8 @@ def _require_postgres_url_without_password(url: str) -> str:
     if parsed.password is not None:
         raise ValueError("must not carry a password")
     # libpq reads query parameters over the authority, so any of them can redirect the password.
-    if parsed.query:
+    # The raw text is checked because the parsed query leaves out blank parameters.
+    if "?" in url:
         raise ValueError("must not carry query parameters")
     return url
 
