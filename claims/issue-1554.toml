@@ -1,0 +1,8 @@
+claim_id = "3e54bad034a74b8ab8b7997809dc6277"
+agent = "Claude 0d050a5b-84a3-464c-8e5e-5f60501b5312"
+role = "builder"
+base = "c65fb0cb3cf0e39bb8c3de8428311b05f50afc93"
+branch = "claude/issue-1554-x1-klassik-and-strandbar-are-variants-of"
+scope = ["docs/ARCHITECTURE.md", "frontend/eslint.config.js", "frontend/src/lib/looks/klassik", "frontend/src/lib/looks/lampe/Page.svelte", "frontend/src/lib/looks/lampe/Table.svelte", "frontend/src/lib/looks/lampe/entry.ts", "frontend/src/lib/looks/lampe/objects.ts", "frontend/src/lib/looks/lampe/room.css", "frontend/src/lib/looks/lampe/styles.css", "frontend/src/lib/looks/look.ts", "frontend/src/lib/looks/objects.ts", "frontend/src/lib/looks/registry.test.ts", "frontend/src/lib/looks/registry.ts", "frontend/src/lib/looks/strandbar", "frontend/src/lib/reactionSounds.ts", "frontend/src/lib/soundSets.test.ts", "frontend/src/lib/soundSets.ts", "frontend/src/lib/table/StylePanel.svelte", "frontend/src/lib/table/Surface.svelte", "frontend/src/lib/table/Surface.svelte.test.ts", "frontend/src/lib/table/TableMenu.svelte", "frontend/src/lib/table/TableMenu.svelte.test.ts", "frontend/src/lib/table/chairs.ts", "frontend/src/lib/table/intents.ts", "frontend/src/lib/table/scene.ts", "frontend/src/lib/tones.ts", "frontend/src/lib/ui/Ambience.svelte", "frontend/src/lib/ui/Ambience.svelte.test.ts", "frontend/src/lib/ui/StyleScene.svelte", "frontend/src/routes/(start)/reaction.test.ts", "frontend/src/routes/(start)/reaction.ts", "frontend/src/routes/(start)/t/[id]/+page.svelte", "tests"]
+opened_commit = "c62662b2a6a3d738ad94f5f3e2ad9c088bcddeb3"
+whole_reason = "A style is its tokens, furniture, sound and choice together: a table that can be given a style no page draws, or draws one nobody can choose, is half a feature."
