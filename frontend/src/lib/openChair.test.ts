@@ -83,6 +83,7 @@ describe("possessive", () => {
         ["Anna", "Annas"],
         ["Max", "Max’"],
         ["Felix", "Felix’"],
+        ["STRAUẞ", "STRAUẞ’"],
     ])("puts %s in the genitive: %s", (name, genitive) => {
         expect(possessive(name)).toBe(genitive);
     });
