@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { goto } from "$app/navigation";
+    import { refreshAll } from "$app/navigation";
     import { page } from "$app/state";
     import { onMount } from "svelte";
     import { startOutage, type OutageState } from "#lib/outage.ts";
@@ -18,8 +18,7 @@
         return startOutage({
             address: page.url.href,
             retry: async () => {
-                // eslint-disable-next-line svelte/no-navigation-without-resolve -- the address that failed is already one of this app
-                await goto(page.url.href, { replace: true });
+                await refreshAll();
                 return page.error === null;
             },
             onState: (next) => {

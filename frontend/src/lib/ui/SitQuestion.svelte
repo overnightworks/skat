@@ -42,7 +42,6 @@
             >
                 <path d="M12 5v14M5 12h14" />
             </svg>
-            <!-- eslint-disable-next-line @typescript-eslint/no-unnecessary-template-expression -- a bare {words[key]} compiles to a `?? ""` branch no word can take -->
             {`${words["table.sitDown"]}`}
         </button>
         <button type="button" class="cancel" onclick={oncancel}>{words["table.sitQuestionCancel"]}</button>
