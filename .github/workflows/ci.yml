@@ -110,7 +110,7 @@ jobs:
           if-no-files-found: error
           retention-days: 1
 
-  # The mandatory job of the quality gate: it lints, and it fails unless every unit shard succeeded.
+  # The mandatory job of the quality gate: it lints, checks the types, and fails unless every unit shard succeeded.
   ci:
     name: Lint and test
     timeout-minutes: 15
