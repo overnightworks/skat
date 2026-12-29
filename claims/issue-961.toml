@@ -1,8 +1,0 @@
-claim_id = "8b9cdf9e7cc944a284fe299b57ab51a1"
-agent = "Claude 0d050a5b-84a3-464c-8e5e-5f60501b5312"
-role = "builder"
-base = "b3db5acc363aa814a522fc72308906fb978cd917"
-branch = "claude/issue-961-seated-accounts-the-put-back-check-the-s"
-scope = ["frontend/src/lib/cues.ts", "frontend/src/lib/gameSheet.ts", "frontend/src/lib/table/PutBack.svelte", "frontend/src/lib/table/dealScene.ts", "frontend/src/lib/table/declaring.ts", "frontend/src/lib/table/pushing.ts", "frontend/src/lib/ui/DeclareControls.svelte", "frontend/src/lib/ui/PushControls.svelte", "frontend/src/lib/wire.ts", "frontend/src/routes/(start)/tables.ts", "scripts/generate_wire.py", "src/skat/engine/deal.py", "src/skat/engine/declaration.py", "src/skat/engine/schieberamsch.py", "src/skat/table", "tests"]
-opened_commit = "d37071cffaf40239f644b226eb5f08783faf323a"
-whole_reason = "Four one-owner refactors of the same kind, each a few lines, in one review: callers call the owner and the generated wire carries the constants."
