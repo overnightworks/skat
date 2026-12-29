@@ -244,10 +244,9 @@ class TestTheCloseOfAStream:
                 await asyncio.sleep(0)
             assert not closing.done()
             leases.ending_gate.set()
-            while leases.holders:
-                await asyncio.sleep(0)
             for _ in range(20):
                 await asyncio.sleep(0)
+            assert not leases.holders
             left = closing.done()
             # Stops the redelivery, so that a helper that never leaves still ends the test.
             unreached.shield = True
