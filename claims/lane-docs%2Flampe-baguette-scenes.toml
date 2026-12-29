@@ -1,0 +1,7 @@
+claim_id = "83b2c3f83c6d4b57943b18431bb146ae"
+agent = "Claude 0d050a5b-84a3-464c-8e5e-5f60501b5312"
+role = "builder"
+base = "0775dc7c3f5ea9bde6d6f53374a6f7db094d6e87"
+branch = "docs/lampe-baguette-scenes"
+scope = ["docs/mockups/lampe.html"]
+opened_commit = "1099cb553d732ce3a49c7b6641523f1e0a30df22"
