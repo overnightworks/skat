@@ -5,6 +5,7 @@ tries again; a deal, which acts on who is listed, tries again when the read fail
 import asyncio
 import threading
 
+import anyio
 import pytest
 from logline.testing import captured
 
@@ -226,6 +227,34 @@ class TestTheCloseOfAStream:
 
         assert holds.left == [(TABLE, "anna")]
         assert len(leases.holders) == (0 if failure is None else 1)
+
+    def test_leaves_once_its_lease_has_ended_though_its_cancel_scope_cancels_at_every_step(self, holding, leases):
+        async def scenario():
+            subscription = await holding.subscribe(TABLE, "anna", lambda: None)
+            leases.ending_gate = asyncio.Event()
+            dropped, unreached = anyio.CancelScope(), anyio.CancelScope()
+
+            async def closing_in_a_cancelled_scope():
+                with dropped, unreached:
+                    dropped.cancel()
+                    await holding.close(subscription)
+
+            closing = asyncio.create_task(closing_in_a_cancelled_scope())
+            for _ in range(20):
+                await asyncio.sleep(0)
+            assert not closing.done()
+            leases.ending_gate.set()
+            while leases.holders:
+                await asyncio.sleep(0)
+            for _ in range(20):
+                await asyncio.sleep(0)
+            left = closing.done()
+            # Stops the redelivery, so that a helper that never leaves still ends the test.
+            unreached.shield = True
+            await closing
+            return left
+
+        assert run(scenario())
 
     def test_closing_twice_changes_nothing_the_second_time(self, holding, wakes, time):
         connect(holding, TABLE, "ben", lambda: None)

@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from functools import partial
 from typing import TYPE_CHECKING, Final, NoReturn
 
+import anyio
 import structlog
 from agents.mcp_server import MemberLeases
 from agents.member import MemberFacts
@@ -79,7 +80,9 @@ async def _ended(task: asyncio.Future[None]) -> None:
     try:
         await asyncio.wait((task,))
     except asyncio.CancelledError:
-        await _ended(task)
+        # An anyio cancel scope cancels again at every step of the loop, which would recurse here without end.
+        with anyio.CancelScope(shield=True):
+            await _ended(task)
         task.result()
         raise
 
