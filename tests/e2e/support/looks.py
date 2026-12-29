@@ -45,6 +45,7 @@ class Family(StrEnum):
     `OFF_TABLE` is drawn by no look: a module that needs it shows no table and runs once, without a look.
     `CALL` is the call's frame: the greeting and the chairs' boxes and see-through holes, which both looks draw.
     `CALL_PAGE` is what the framed page itself shows of the call: its header, menu and fit, which both looks draw.
+    `CALL_WINDOWS` is the upright window a call's video lies in at each chair, with nothing of Skat in it: only lampe.
     `CALL_BAR` is the framed page's own bar, which the call's greeting takes away; only today's surface draws it.
     `RULE_CHIPS` is the rule chips of today's bar, which no look under construction draws.
     `BID_CHIPS` is today's row of bid chips, which no look under construction draws.
@@ -95,6 +96,7 @@ class Family(StrEnum):
     THROWN = "thrown emotes"
     CALL = "call"
     CALL_PAGE = "the framed page's header, menu and fit"
+    CALL_WINDOWS = "the windows a call's video lies in, one at each chair"
     CALL_BAR = "the bar the call's greeting takes away"
     FRAME = "frame"
     SETTINGS = "settings"

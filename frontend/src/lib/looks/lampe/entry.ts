@@ -15,6 +15,7 @@ import "./list.css";
 import "./end.css";
 import "./sound.css";
 import "./reactions.css";
+import "./call.css";
 import Page from "./Page.svelte";
 import { chairMoments, reactions } from "./reactions.ts";
 import Table from "./Table.svelte";

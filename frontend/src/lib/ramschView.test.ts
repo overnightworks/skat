@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { namedSentence } from "#lib/table/namedSentence.ts";
 import { ramschMarks, ramschPlaque, ramschTrick, type RamschMarks } from "#lib/ramschView.ts";
 import { words } from "#lib/words.ts";
 import { auctionWith } from "#lib/table.fixtures.ts";
@@ -107,16 +108,16 @@ describe("the plaque of a Ramsch", () => {
         expect(plaque).toEqual({
             pushes: null,
             factor: null,
-            acting: words["table.chooses"]({ name: "Anna" }),
+            acting: namedSentence(words["table.chooses"], "Anna"),
             waiting: false,
         });
-        expect(ramschPlaque(ramsch(WATCHER, {}))?.acting).toBe(words["table.chooses"]({ name: "Anna" }));
+        expect(ramschPlaque(ramsch(WATCHER, {}))?.acting).toEqual(namedSentence(words["table.chooses"], "Anna"));
     });
 
     it("names who discards once the seat on turn took the skat", () => {
         const plaque = ramschPlaque(ramsch(FELIX, { pushing: stage({ stage: "discarding" }) }));
 
-        expect(plaque?.acting).toBe(words["table.discards"]({ name: "Anna" }));
+        expect(plaque?.acting).toEqual(namedSentence(words["table.discards"], "Anna"));
     });
 
     it("names nobody to the seat on turn itself", () => {

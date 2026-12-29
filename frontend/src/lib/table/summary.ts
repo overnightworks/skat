@@ -6,10 +6,11 @@ import {
     type GameInPlay,
     type SideNames,
 } from "#lib/playView.ts";
-import { declarerAndBid } from "#lib/auctionMarks.ts";
+import { namedDeclarerAndBid } from "#lib/auctionMarks.ts";
 import { firstCardWait, plaqueLine } from "#lib/kontra.ts";
 import { handWaits } from "#lib/openChair.ts";
 import { demandedWord } from "#lib/result.ts";
+import type { NamedSentence } from "#lib/table/namedSentence.ts";
 import { ramschPlaque } from "#lib/ramschView.ts";
 import { bockLine } from "#lib/tableRules.ts";
 import { words } from "#lib/words.ts";
@@ -19,7 +20,7 @@ import { gameLabel, isSuitGame, type Sides, type Suit, type Table } from "../../
 export interface RamschSummary {
     readonly pushes: string | null;
     readonly factor: string | null;
-    readonly acting: string | null;
+    readonly acting: NamedSentence | null;
 }
 
 /** Both sides' card points of the tricks completed so far, with the names each side goes by for the viewer. */
@@ -36,7 +37,7 @@ export interface SummaryScene {
     /** The suit whose sign stands beside a suit game's name. */
     readonly sign: Suit | null;
     /** Who plays at which bid. */
-    readonly declarer: string | null;
+    readonly declarer: NamedSentence | null;
     /** The bid of a game that no bid or play word declared. */
     readonly stageBid: string | null;
     /** The last Kontra or Re word with the factor the words make. */
@@ -75,7 +76,7 @@ function gameSummary(table: Table, inPlay: GameInPlay | null): GameSummary {
         name: label.name,
         announcement: inPlay.playing.demanded === "none" ? label.announcement : demandedWord(inPlay.playing.demanded),
         sign: isSuitGame(inPlay.declaration.game) ? inPlay.declaration.game : null,
-        declarer: stageBid === null ? declarerAndBid(table) : null,
+        declarer: stageBid === null ? namedDeclarerAndBid(table) : null,
         stageBid,
         kontra: plaqueLine(inPlay.playing.kontra),
         bock: bockLine(table.bock),

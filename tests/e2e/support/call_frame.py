@@ -2,6 +2,7 @@
 
 import json
 import struct
+import time
 import zlib
 from contextlib import contextmanager
 from functools import partial
@@ -27,6 +28,7 @@ if TYPE_CHECKING:
 
     from tests.e2e.support.browser_coverage import BrowserCoverage
     from tests.e2e.support.server import RunningServer
+    from tests.e2e.support.waited_clock import WaitedClock
 
 # One site, as hopin and Skat share one in production: a frame of another site gets no session cookie.
 SKAT_HOST = f"skat.{FRAME_SITE}"
@@ -66,12 +68,23 @@ BAD_MESSAGES = [
 
 
 def serve_on_the_frame_site(
-    e2e_server: RunningServer, directory: Path, **overrides: str | None
+    e2e_server: RunningServer,
+    directory: Path,
+    *,
+    clock: WaitedClock | None = None,
+    **overrides: str | None,
 ) -> Iterator[RunningServer]:
+    """A second server on `e2e_server`'s database for the frame's site, whose waits follow `clock` when one is given."""
     loopback = loopback_sign_in(directory, SKAT_HOST, **overrides)
     tls = directory / "tls"
     tls.mkdir()
-    with running_skat(loopback, tls, e2e_server.engine) as server:
+    with running_skat(
+        loopback,
+        tls,
+        e2e_server.engine,
+        chair_clock=clock or time.monotonic,
+        now=None if clock is None else clock.moment,
+    ) as server:
         yield server
 
 
@@ -270,9 +283,17 @@ RECORDED_SEATS = 'window.messages.filter((message) => message?.type === "seats")
 
 @contextmanager
 def in_the_greeting_call(
-    visitor: Page, browser_coverage: BrowserCoverage, server: RunningServer, address: str, *, greets: bool = False
+    visitor: Page,
+    browser_coverage: BrowserCoverage,
+    server: RunningServer,
+    address: str,
+    *,
+    greets: bool = False,
+    filling_the_screen: bool = False,
 ) -> Generator[Frame]:
-    page = greeting_page_holding(address, server.base_url, greets_every_ready=greets)
+    page = greeting_page_holding(
+        address, server.base_url, greets_every_ready=greets, filling_the_screen=filling_the_screen
+    )
     with served_from(CALL_ORIGIN, visitor, browser_coverage, page):
         visitor.goto(f"{CALL_ORIGIN}/")
         handle = visitor.locator(FRAME).element_handle()
@@ -291,6 +312,13 @@ def wait_for_ready(visitor: Page, readies: int = 1) -> None:
 
 def wait_for_seats(visitor: Page, posts: int = 1) -> None:
     visitor.wait_for_function(f"{RECORDED_SEATS} >= {posts}")
+
+
+def place_all(visitor: Page) -> list[str]:
+    """The call places every key of the latest seats and draws its stand-ins."""
+    keys = [seat["key"] for seat in visitor.evaluate("lastSeats()")["seats"]]
+    visitor.evaluate("keys => place(keys)", keys)
+    return keys
 
 
 def sender_from_the_call(visitor: Page) -> Callable[[Any, int], None]:

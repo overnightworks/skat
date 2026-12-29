@@ -306,6 +306,22 @@ button { font: inherit; color: inherit; }
 .cam-mic { position: absolute; right: 7px; bottom: 7px; width: 18px; height: 18px; color: #bfffcf; z-index: 1; }
 .in-call .plate .who b { display: none; }
 .in-call .seat .bubble { top: 146px; }
+/* an agent in a call: its figure in a window like a person's video, the call's switches at its top left, the KI mark on the plate */
+.in-call.windows .plate .who b { display: inline; }
+.portrait.cam.agent-window { border-radius: 16px; background: #23343c; }
+.portrait.cam.agent-window > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.windows :is(.seat.is-turn, .selfbar.is-turn) .portrait.agent-window { box-shadow: 0 0 0 3px var(--brass-hi), 0 0 22px rgba(255, 210, 120, .7); }
+.switches { position: absolute; left: 0; top: 0; width: 86px; height: 32px; display: flex; gap: 2px; padding: 2px; box-sizing: border-box; z-index: 3; }
+.switches i { width: 26px; height: 28px; border-radius: 7px; background: rgba(10, 14, 20, .82); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .4); display: grid; place-items: center; font: 700 13px var(--font-ui); font-style: normal; color: #fff; }
+.plate-ki { margin-left: 4px; padding: 1px 5px; border-radius: 6px; font: 800 11px var(--font-ui); color: #bff7ff; background: #10131c; box-shadow: inset 0 0 0 1px #58d4e4; }
+/* a watcher's near chair is nobody's own camera: a full window, its words beside it, the cards under them */
+.windows .selfbar.watched { height: auto; align-items: flex-end; }
+.windows .selfbar.watched .me { display: flex; align-items: flex-end; gap: 8px; flex-direction: row; }
+.watched .window-words { display: grid; gap: 5px; justify-items: start; }
+.watched .window-words .backs { position: static; }
+.windows.watching :is(.tray, .toast) { display: none; }
+/* the stamp stands beside an agent's window, on its inner side */
+.in-call.windows .seat[data-seat="2"] .seat-stamp { top: 14px; left: auto; right: 122px; }
 
 /* ---------- my own seat ---------- */
 .selfbar { position: absolute; left: 10px; right: 10px; bottom: calc(var(--hand-h) + 4px); height: 42px; z-index: 7; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
@@ -373,6 +389,7 @@ button { font: inherit; color: inherit; }
   .free-acts { align-items: center; }
   .in-call .seat { top: 250px; }
   .portrait.cam { width: 190px; height: 142px; }
+  .in-call.windows .seat[data-seat="2"] .seat-stamp { top: 10px; left: auto; right: 200px; }
   .in-call .seat .bubble { top: -46px; }
   .selfbar { left: 28px; right: 28px; bottom: 22px; height: 64px; }
   .selfbar .avatar { width: 52px; height: 52px; font-size: 19px; }
@@ -958,7 +975,9 @@ Ansehen: `lampe.html` ohne Szene (alle Szenen, Handy und Desktop, jeder Rahmen i
 ### Die Videos im Call
 
 - Jedes Video sitzt am Stuhl seines Spielers in einem **aufrechten, abgerundeten Rechteck, das gerade zum Bildschirm steht**: am Handy 112 × 140, am Desktop 190 × 142. Es liegt nie im geneigten Tuch und wird nie verzerrt; so passt es zum Call-Protokoll mit HopIn, das nur solche Formen beschreibt.
-- Deine eigene Kamera liegt klein neben deinem Namen.
+- Ein Agent hat dasselbe Fenster mit seiner Figur; die drei Schalter des Calls liegen darin oben links.
+- Name, „KI“-Zeichen, Position und Marken stehen auf dem Schild neben dem Fenster, nie im Bild: ein Name auf einem laufenden Video bräuchte einen Schatten im ausgeschnittenen Fenster und für den Agenten eine zweite Regel. (Der Zustand „Videos an den Stühlen“ zeichnet den Namen noch ins Video; die App weicht davon ab.)
+- Deine eigene Kamera liegt klein neben deinem Namen. Wer zuschaut, hat keine eigene; der nahe Stuhl bekommt das volle Fenster.
 - Am Handy rückt das Tuch nach unten, die Videos nehmen den Platz der Stühle ein, und dein Blatt bleibt gleich groß.
 - Wer dran ist, bekommt einen goldenen Rahmen ums Video.
 - Kontra-Stempel und Sprechblasen liegen neben dem Video, nicht darauf.
@@ -1599,8 +1618,12 @@ Der Ton ist mit WebAudio gebaut und kommt ohne Dateien aus. Er startet mit dem e
   /* ---------- seats ---------- */
   T.renderSeats = function () { [1, 2].forEach(T.renderSeat); T.renderSelf(); T.placeSpot(); };
 
+  const SWITCHES = '<span class="switches" aria-label="Schalter des Calls"><i>H</i><i>L</i><i>S</i></span>';
+  const agentWindow = (p) => `<div class="portrait cam agent-window">${A.agentFace(p.hueA, p.hueB)}${SWITCHES}</div>`;
+
   function portrait(i) {
     const S = T.S, p = T.person(i);
+    if (p.agent && S.windows) return agentWindow(p);
     if (p.agent) return `<div class="portrait agent">${A.agentFace(p.hueA, p.hueB)}<span class="ki">KI</span></div>`;
     if (S.call) return `<div class="portrait cam">${A.videoTile(p.hue, p.seed || 3)}<span class="cam-name">${p.name}</span><span class="cam-mic">${A.I.mic}</span></div>`;
     return `<div class="portrait">${A.avatar(p)}</div>`;
@@ -1620,7 +1643,7 @@ Der Ton ist mit WebAudio gebaut und kommt ohne Dateien aus. Er startet mit dem e
     el.innerHTML = `
       ${portrait(i)}
       <div class="plate">
-        <div class="who"><b>${p.name}</b><span class="pos" title="${T.POS_NAME[pos]}">${pos}<span class="pos-long">${T.POS_NAME[pos].slice(1)}</span></span>${S.dealer === i ? `<span class="dealer" title="Geber">${A.I.deck}<span>Geber</span></span>` : ''}</div>
+        <div class="who"><b>${p.name}</b>${p.agent && S.windows ? '<span class="plate-ki">KI</span>' : ''}<span class="pos" title="${T.POS_NAME[pos]}">${pos}<span class="pos-long">${T.POS_NAME[pos].slice(1)}</span></span>${S.dealer === i ? `<span class="dealer" title="Geber">${A.I.deck}<span>Geber</span></span>` : ''}</div>
         <div class="tags">${role ? `<span class="role">${role === 'declarer' ? 'spielt' : 'Gegenspiel'}</span>` : ''}${p.agent ? `<span class="by">von ${p.by}</span>` : ''}${status}</div>
       </div>
       <div class="backs" style="--n:${n}">${'<i></i>'.repeat(n)}</div>
@@ -1642,6 +1665,19 @@ Der Ton ist mit WebAudio gebaut und kommt ohne Dateien aus. Er startet mit dem e
     const status = S.phase === 'bid' && S.seats[0].out ? '<span class="status out">weg</span>' : '';
     el.className = 'selfbar' + (S.turn === 0 ? ' is-turn' : '') + (role ? ' is-' + role : '');
     const canLast = S.phase === 'play' && S.last;
+    if (S.watch) {
+      const p = T.person(0), backs = S.seats[0].hand.length;
+      el.className += ' watched';
+      el.innerHTML = `
+        <div class="me">${agentWindow(p)}
+          <div class="window-words">
+            <span><b>${p.name}</b><span class="plate-ki">KI</span><span class="pos" title="${T.POS_NAME[pos]}">${pos}<span class="pos-long">${T.POS_NAME[pos].slice(1)}</span></span></span>
+            <span>${role ? `<span class="role">${role === 'declarer' ? 'spielt' : 'Gegenspiel'}</span>` : ''}${S.turn === 0 ? '<span class="status turn">dran</span>' : ''}</span>
+            <div class="backs" style="--n:${backs}">${'<i></i>'.repeat(backs)}</div>
+          </div>
+        </div>`;
+      return;
+    }
     el.innerHTML = `
       <div class="me">${S.call ? '<div class="selfcam">' + A.videoTile(32, 0) + '</div>' : A.avatar(T.PEOPLE.du)}
         <b>Du</b><span class="pos" title="${T.POS_NAME[pos]}">${pos}<span class="pos-long">${T.POS_NAME[pos].slice(1)}</span></span>
@@ -1679,7 +1715,7 @@ Der Ton ist mit WebAudio gebaut und kommt ohne Dateien aus. Er startet mit dem e
   T.backEl = function (cls) { return T.h('div', 'card back' + (cls ? ' ' + cls : ''), ''); };
 
   T.renderHand = function () {
-    const S = T.S, hand = S.seats[0].hand, g = S.game && S.game.g;
+    const S = T.S, hand = S.watch ? [] : S.seats[0].hand, g = S.game && S.game.g;
     const myTurn = S.phase === 'play' && S.turn === 0 && !T.busy;
     const legalSet = S.phase === 'play' ? new Set(R.legal(hand, S.trick, g)) : null;
     const keep = new Set(hand);
@@ -1703,7 +1739,7 @@ Der Ton ist mit WebAudio gebaut und kommt ohne Dateien aus. Er startet mit dem e
   };
 
   T.layoutHand = function () {
-    const S = T.S, hand = S.seats[0].hand, g = S.game && S.game.g;
+    const S = T.S, hand = S.watch ? [] : S.seats[0].hand, g = S.game && S.game.g;
     const W = T.handEl.clientWidth, n = hand.length;
     if (!n) return;
     const cw = T.num('--hw');
@@ -2735,6 +2771,23 @@ Der Ton ist mit WebAudio gebaut und kommt ohne Dateien aus. Er startet mit dem e
     end() { return toPlay(storyBase(), 10); },
     liste() { return toPlay(storyBase(), 10); },
     call() { const S = toPlay(storyBase(), 4, [[0, 'C10'], [1, 'S7']]); S.call = true; return S; },
+    callagent() {
+      const S = SETUP.call();
+      S.windows = true;
+      S.seats[2].p = 'knobel';
+      S.seats[1].stamp = null;
+      S.seats[2].stamp = 'kontra';
+      return S;
+    },
+    callwatch() {
+      const S = SETUP.call();
+      S.windows = true;
+      S.watch = true;
+      S.seats[1].stamp = null;
+      S.seats[0].p = 'knobel';
+      S.turn = 0;
+      return S;
+    },
     agent: agentStory,
     flow() { const S = storyBase(); S.phase = 'deal'; return S; },
   };
@@ -2970,6 +3023,8 @@ Der Ton ist mit WebAudio gebaut und kommt ohne Dateien aus. Er startet mit dem e
     if (T.S.noPos) T.app.classList.add('no-pos');
     T.renderAll();
     T.app.classList.toggle('in-call', !!T.S.call);
+    T.app.classList.toggle('windows', !!T.S.windows);
+    T.app.classList.toggle('watching', !!T.S.watch);
     return T.S;
   }
 
@@ -3000,7 +3055,7 @@ Der Ton ist mit WebAudio gebaut und kommt ohne Dateien aus. Er startet mit dem e
     { n: 6, id: 'play', title: 'Ausspielen', text: 'Wer dran ist, steht im Lichtkegel. Spielbare Karten heben sich, die anderen sinken ins Dunkle, und die Leiste sagt warum („Pik bedienen“). Karten fliegen im Bogen mit Schatten aufs Tuch; der Stich sammelt sich, dreht sich um und gleitet zum Gewinner, dessen Stapel sichtbar wächst.', states: [['play', 'Du bist dran'], ['won', 'Stich gewonnen']], try: 'Spiel ♠A oder ♠10 – danach läuft das Spiel mit Mara und Jonas bis zur Abrechnung weiter. Tippe außerhalb deines Zugs eine Karte: sie ist vorgemerkt und fällt, sobald du dran bist.' },
     { n: 7, id: 'kontra', title: 'Kontra', text: 'Mara knallt einen Stempel aufs Tuch, der Tisch zuckt. Kontra bleibt als roter Stempel an ihrem Platz und oben in der Leiste; dir leuchtet jetzt die Taste Re, bis zu deiner nächsten Karte.', states: [['kontra', 'Kontra gesagt']], try: 'Tippe <b>Re</b> – der blaue Stempel landet daneben.' },
     { n: 8, id: 'end', title: 'Abrechnung und Liste', text: 'Gewonnen oder verloren in einem Wort, der Wert groß darunter, die Augen als Balken mit der 61 in der Mitte, die Rechnung Schritt für Schritt und der ganze Spielverlauf Stich für Stich. Die Liste ist ein echter Skatblock mit Bleistift, Bockrunden als Kringel.', states: [['end', 'Ergebnis'], ['liste', 'Liste']], try: '<b>Weiter</b> trägt das Spiel in die Liste ein; „immer weiter“ startet das nächste Spiel von selbst.' },
-    { n: 9, id: 'call', title: 'Im Videocall', text: 'Jedes Video sitzt am Stuhl seines Spielers, als aufrechtes, abgerundetes Fenster, das gerade zum Bildschirm steht – nie schräg im Tuch. Der Lichtkegel und der goldene Rahmen zeigen, wer dran ist. Deine eigene Kamera liegt klein neben deinem Blatt, Mikro und Kamera bleiben einen Tipp entfernt. Bierdeckel fliegen genauso über den Tisch.', states: [['call', 'Videos an den Stühlen']], try: 'Wirf einen Bierdeckel – „Klopfen“ lässt den Tisch wackeln. Doppelt aufs Tuch tippen klopft auch.' },
+    { n: 9, id: 'call', title: 'Im Videocall', text: 'Jedes Video sitzt am Stuhl seines Spielers, als aufrechtes, abgerundetes Fenster, das gerade zum Bildschirm steht – nie schräg im Tuch. Der Lichtkegel und der goldene Rahmen zeigen, wer dran ist. Deine eigene Kamera liegt klein neben deinem Blatt, Mikro und Kamera bleiben einen Tipp entfernt. Bierdeckel fliegen genauso über den Tisch.', states: [['call', 'Videos an den Stühlen'], ['callagent', 'Agent am Stuhl'], ['callwatch', 'Zuschauer']], try: 'Wirf einen Bierdeckel – „Klopfen“ lässt den Tisch wackeln. Doppelt aufs Tuch tippen klopft auch.' },
     { n: 10, id: 'agent', title: 'Ein Agent überlegt', text: 'Knobel, Maras KI, spielt Grand. Seine Augen wandern, seine Karten heben sich eine nach der anderen, als wöge er ab; das Sechseck und „KI · von Mara“ machen klar, wer da sitzt. Du hast schon dein Ass vorgewählt – es fällt von selbst, sobald du dran bist –, und bis zu deiner ersten Karte leuchtet Kontra.', states: [['agent', 'Knobel überlegt']], try: 'Warte zwei Sekunden: Knobel spielt, und dein vorgewähltes ♣A fällt von allein.' },
   ];
   let style = 'kneipe';

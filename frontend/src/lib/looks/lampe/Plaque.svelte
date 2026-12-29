@@ -2,6 +2,7 @@
     import { Marked } from "overnightworks-design";
     import type { SummaryScene } from "#lib/table/scene.ts";
     import Eyes from "./Eyes.svelte";
+    import NamedLine from "./NamedLine.svelte";
 
     // The running game as the header's summary: its name with the sign of its suit, who plays it, the points the
     // table counts, and what has been said of it. Every line comes from the scene.
@@ -26,7 +27,7 @@
         {/if}
     </h2>
     {#if summary.declarer !== null}
-        <p>{summary.declarer}</p>
+        <p class="named"><NamedLine sentence={summary.declarer} /></p>
     {/if}
     {#if summary.stageBid !== null}
         <p>{summary.stageBid}</p>
@@ -45,7 +46,7 @@
             </p>
         {/if}
         {#if summary.ramsch.acting !== null}
-            <p>{summary.ramsch.acting}</p>
+            <p class="acting named"><NamedLine sentence={summary.ramsch.acting} /></p>
         {/if}
     {/if}
     {#if summary.kontra !== null}

@@ -1,5 +1,6 @@
 <script lang="ts">
     import type { RamschPlaque } from "#lib/ramschView.ts";
+    import { sentenceText } from "#lib/table/namedSentence.ts";
     import { words } from "#lib/words.ts";
 
     const { plaque }: { plaque: RamschPlaque } = $props();
@@ -20,7 +21,7 @@
     {#if plaque.acting !== null}
         <span class="game">
             <!-- eslint-disable-next-line @typescript-eslint/no-unnecessary-template-expression -- a bare {plaque.acting} compiles to a `?? ""` branch no line can take -->
-            {`${plaque.acting}`}
+            {`${sentenceText(plaque.acting)}`}
             <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
         </span>
     {/if}

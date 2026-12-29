@@ -86,6 +86,7 @@ export type {
     WeiterKey,
 } from "./result.ts";
 export type { AuctionPlaque, AuctionScene, BidPart, ChairAuction, DeclaringPlaque, Standing } from "./auction.ts";
+export type { NamedSentence } from "./namedSentence.ts";
 export type { Pile } from "#lib/playView.ts";
 export type { FeltCard, LastTrickScene, TrickCard, TrickInPile, TrickInput, TrickScene } from "./trick.ts";
 export type {

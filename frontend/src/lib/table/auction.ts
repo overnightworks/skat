@@ -9,6 +9,7 @@ import {
     standingSaidBy,
     type Bubble,
 } from "#lib/auctionMarks.ts";
+import type { NamedSentence } from "#lib/table/namedSentence.ts";
 import { bidBar, passedLimit, type BidBar, type BidLimit } from "#lib/bidBar.ts";
 import { handWaits } from "#lib/openChair.ts";
 import { resultOnStage } from "#lib/series.ts";
@@ -81,8 +82,11 @@ export interface AuctionScene {
 
 /** What the badge says while the declarer decides: the line that tells who decides, and the bid it is played at. */
 export interface DeclaringPlaque {
-    /** None for the declarer's own page, which reads the bid alone. */
-    readonly line: string | null;
+    /**
+     * A sentence about the declarer comes parted at the name: who chooses or discards, and at the moment the auction
+     * ended who plays at which bid, said alone. None for the declarer's own page, which reads the bid alone.
+     */
+    readonly line: string | NamedSentence | null;
     readonly bid: string | null;
 }
 
@@ -226,5 +230,6 @@ export function declaringPlaqueOf(table: Table, auctionWon: boolean): DeclaringP
         const bid = bidLineWhileDeclaring(table);
         return bid === null ? null : { line: null, bid };
     }
-    return deciding.kind === "won" ? { line: deciding.text, bid: null } : { line: deciding.line, bid: deciding.bid };
+    if (deciding.kind === "won") return { line: deciding.declared, bid: null };
+    return { line: deciding.line, bid: deciding.bid };
 }
