@@ -106,7 +106,7 @@ function ringMoments(readings: ChairMomentReadings): void {
         const set = readings.motion();
         const ringing = ringingSeats(readings);
         const over = swings.filter(({ seat }) => set === undefined || !ringing.includes(seat));
-        for (const { endings } of over) rest(endings);
+        rest(over.flatMap(({ endings }) => endings.splice(0)));
         swings = swings.filter((swing) => !over.includes(swing));
         rung = rung.filter((seat) => ringing.includes(seat));
         for (const seat of ringing) {

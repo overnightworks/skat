@@ -143,7 +143,8 @@ export function reactionMoments(readings: ReactionReadings): ReactionTalk {
     $effect(() => {
         const set = readings.motion();
         const stays = (played: number): boolean => seen.some(({ thrown }) => thrown.number === played);
-        for (const { number, endings } of playing) if (set === undefined || !stays(number)) rest(endings);
+        const over = playing.filter(({ number }) => set === undefined || !stays(number));
+        rest(over.flatMap(({ endings }) => endings.splice(0)));
         playing = playing.filter(({ number }) => stays(number));
         for (const { thrown, seed } of seen) {
             const spec = specOf(thrown);
