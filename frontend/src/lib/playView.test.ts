@@ -17,7 +17,7 @@ import {
 import { DECLARER, FIRST_OPPONENT, SECOND_OPPONENT, tableWith } from "#lib/giveUp.fixtures.ts";
 import { SETTLED, type StageState } from "#lib/stage.ts";
 import { words } from "#lib/words.ts";
-import { auctionWith } from "#lib/table.fixtures.ts";
+import { auctionWith, chairs as seatedChairs, tableWith as bareTableWith } from "#lib/table.fixtures.ts";
 import type { Auction, Card, Chair, LastTrick, Playing, Position, Table } from "../routes/(start)/tables.ts";
 
 const KARO_SEVEN: Card = { suit: "karo", rank: "seven" };
@@ -31,21 +31,9 @@ const POSITIONS: Record<number, Position> = { 1: "forehand", 2: "middlehand", 3:
 const SEAT_TWO_DEALS: Record<number, Position> = { 1: "middlehand", 2: "rearhand", 3: "forehand" };
 
 function chairs(mine: number, positions: Record<number, Position> = POSITIONS): Chair[] {
-    return [1, 2, 3].map((seat) => ({
-        seat,
-        occupant_name: `player ${String(seat)}`,
-        occupant_kind: "person",
-        is_mine: seat === mine,
-        is_away: false,
-        ready: false,
-        total: null,
-        hand: { position: positions[seat] as Position, card_count: 9 },
-        former_holder_name: null,
-        is_mine_to_return: false,
-        nudge: null,
-        turn_state: null,
-        keep_days: null,
-        continues: false,
+    return seatedChairs(mine).map((chair) => ({
+        ...chair,
+        hand: { position: positions[chair.seat] as Position, card_count: 9 },
     }));
 }
 
@@ -74,15 +62,9 @@ function playing(changes: Partial<Playing>): Playing {
 }
 
 function table(mine: number, changes: Partial<Playing> | null): Table {
-    return {
-        id: "a".repeat(32),
+    return bareTableWith({
         version: 7,
         chairs: chairs(mine),
-        watchers: 0,
-        series_number: 1,
-        reactions: [],
-        offers: [],
-        result: null,
         hand: {
             dealer_seat: 3,
             own_cards: [],
@@ -103,14 +85,7 @@ function table(mine: number, changes: Partial<Playing> | null): Table {
             },
             playing: changes === null ? null : playing(changes),
         },
-        passed_in: null,
-        series: null,
-        aborted: null,
-        options: null,
-        style: null,
-        bock: null,
-        ended: null,
-    };
+    });
 }
 
 describe("the trick on the felt", () => {

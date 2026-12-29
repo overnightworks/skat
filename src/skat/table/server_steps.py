@@ -121,9 +121,9 @@ class ServerSteps:
         agents to tell.
         """
         ended = ended_by_owner_leaving(transaction.locked_book_entries_at(table_id), owner_account, self._now())
-        for entry in ended:
-            transaction.save_book_entry(entry)
-        return frozenset(entry.agent_account for entry in ended)
+        for agent_account, entry in ended.items():
+            transaction.save_book_entry(table_id, agent_account, entry)
+        return frozenset(ended)
 
     def clear_hold(self, table_id: TableId, account_id: str) -> None:
         """Drop the account's chair hold, as it arrived; a freeing in flight makes this wait for its commit."""

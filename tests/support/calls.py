@@ -3,14 +3,16 @@
 from dataclasses import replace
 from typing import TYPE_CHECKING
 
-from agents.calling import callers_group
+from agents.calling import OpenInvitation, callers_group
 
-from skat.table.member_place import BookEntry, CallFacts, CallOffer, table_offers_of
+from skat.table.member_place import CallFacts, CallOffer, table_offers_of
 
 if TYPE_CHECKING:
     from datetime import datetime
 
-    from skat.table.records import TableRecord
+    from agents.calling import BookEntry
+
+    from skat.table.records import TableId, TableRecord
 
 
 def call_facts(agent_account: str, owner_account: str, inviter_account: str | None = None, **changes) -> CallFacts:
@@ -27,6 +29,15 @@ def call_facts(agent_account: str, owner_account: str, inviter_account: str | No
         owner_present=True,
     )
     return replace(facts, **changes)
+
+
+def open_invitation(
+    table_id: TableId, invitation_id: str, expires_at: datetime, owner: str, inviter: str
+) -> OpenInvitation:
+    """An invitation as a table's book holds it, bound to that table, where the owner's presence is judged."""
+    return OpenInvitation(
+        id=invitation_id, expires_at=expires_at, owner=owner, bound_to=table_id.value, inviter=inviter
+    )
 
 
 def viewer_of(facts: CallFacts) -> dict[str, str | bool | frozenset[str]]:

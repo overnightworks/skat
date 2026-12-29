@@ -86,7 +86,6 @@
         >
             <path d="M12 5v14M5 12h14" />
         </svg>
-        <!-- eslint-disable-next-line @typescript-eslint/no-unnecessary-template-expression -- a bare {words[key]} compiles to a `?? ""` branch no word can take -->
         {`${words["start.newTable"]}`}
     </button>
 </div>
@@ -139,7 +138,6 @@
                         />
                     </svg>
                 </span>
-                <!-- eslint-disable-next-line @typescript-eslint/no-unnecessary-template-expression -- a bare {words[key]} compiles to a `?? ""` branch no word can take -->
                 {`${words["start.visibilityOpen"]}`}
             </label>
             <label class="opt" class:on={visibility === "private"}>
@@ -154,7 +152,6 @@
                 />
                 {#if visibility === "private"}{@render tick()}{/if}
                 <span class="ic"><LockIcon /></span>
-                <!-- eslint-disable-next-line @typescript-eslint/no-unnecessary-template-expression -- a bare {words[key]} compiles to a `?? ""` branch no word can take -->
                 {`${words["start.visibilityPrivate"]}`}
             </label>
         </div>
@@ -178,7 +175,6 @@
                 >
                     <path d="M5 12.5l4.5 4.5L19 7.5" />
                 </svg>
-                <!-- eslint-disable-next-line @typescript-eslint/no-unnecessary-template-expression -- a bare {words[key]} compiles to a `?? ""` branch no word can take -->
                 {`${words["start.openTable"]}`}
             </button>
             <button type="button" class="cancel" disabled={opening} onclick={close}>

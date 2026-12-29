@@ -8,13 +8,14 @@ from dataclasses import replace
 from datetime import timedelta
 
 import pytest
+from agents.calling import BookEntry
 from sqlalchemy import select
 
 from skat.store.schema import chair_holds
-from skat.table.member_place import BookEntry, OpenInvitation
 from skat.table.records import TableId
 from skat.web.presence_roster import PresenceUnknownError
 from tests.support.attendance import streaming
+from tests.support.calls import open_invitation
 from tests.support.deadlines import seconds_until_due
 from tests.support.seated_tables import (
     MOZART,
@@ -185,9 +186,10 @@ class TestALeave:
     def test_a_leave_decides_on_the_seating_a_command_it_waited_for_committed(
         self, timed_service, clock, engine, transactions, table_id, owner, chairs_meanwhile, invitation_stays_open
     ):
-        invitation = OpenInvitation("invitation-1", clock[-1] + timedelta(hours=1), owner.account_id, OPENER.account_id)
+        expires_at = clock[-1] + timedelta(hours=1)
+        invitation = open_invitation(table_id, "invitation-1", expires_at, owner.account_id, OPENER.account_id)
         with transactions.begin() as transaction:
-            transaction.save_book_entry(BookEntry(table_id, MOZART.account_id, invitation=invitation))
+            transaction.save_book_entry(table_id, MOZART.account_id, BookEntry(epoch=0, invitation=invitation))
         leave = WorkInAThread(
             lambda: timed_service.server_steps().note_leave(table_id, owner.account_id, HOLD_SECONDS, newest_wins=True)
         )

@@ -19,7 +19,6 @@
         {#each wait.initials as initial, index (index)}
             <span class="face" aria-hidden="true">{initial}</span>
         {/each}
-        <!-- eslint-disable-next-line @typescript-eslint/no-unnecessary-template-expression -- a bare {wait.text} compiles to a `?? ""` branch no text can take -->
         {`${wait.text}`}
         <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
     </span>

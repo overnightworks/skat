@@ -17,6 +17,7 @@ from typing import TYPE_CHECKING
 import httpx2
 import logline.testing
 import pytest
+from agents.calling import BookEntry
 from agents.mcp_wire import MCP_ENDPOINT_PATH
 from agents.member import StandingState
 from fastapi.testclient import TestClient
@@ -31,13 +32,13 @@ from skat.store.migrate import create_store_engine
 from skat.store.schema import accounts, tables
 from skat.store.sign_in import PostgresSignInStores
 from skat.store.tables import PostgresTableTransactions
-from skat.table.member_place import BookEntry, OpenInvitation
 from skat.table.records import Actor, Chair, Occupant, OccupantKind, Series, TableId
 from skat.web.constants import ACCOUNT_PATH
 from skat.web.lobby import LOBBY_EVENTS_PATH
 from skat.web.sign_in import LoggingAuditSink
 from skat.web.tables import TABLE_EVENTS_SUFFIX, TABLES_PATH
 from tests.e2e.support.listening_agent import ListeningAgent
+from tests.support.calls import open_invitation
 from tests.support.page_build import FIXTURE_DIRECTORY
 from tests.support.pods import without_password
 from tests.support.polling import poll_until
@@ -448,9 +449,10 @@ def test_an_agent_seated_beside_her_is_told(listening):
 
 def test_an_agent_she_invited_that_sits_nowhere_is_told_and_its_invitation_is_gone(listening):
     seed_people(listening.engine)
-    invitation = OpenInvitation("invitation-to-nova", datetime.now(UTC) + timedelta(hours=1), BENEDIKT, ANNA)
+    expires_at = datetime.now(UTC) + timedelta(hours=1)
+    invitation = open_invitation(TableId(OPENED), "invitation-to-nova", expires_at, BENEDIKT, ANNA)
     with PostgresTableTransactions(listening.engine).begin() as transaction:
-        transaction.save_book_entry(BookEntry(TableId(OPENED), NOVA, epoch=1, invitation=invitation))
+        transaction.save_book_entry(TableId(OPENED), NOVA, BookEntry(epoch=1, invitation=invitation))
     agent = ListeningAgent(listening, BENEDIKT, "Nova", NOVA)
     try:
         assert [standing.state for standing in agent.standings()] == [StandingState.INVITED]

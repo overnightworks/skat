@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { awaitedNames, resultView, weiterBar, withMinus } from "#lib/result.ts";
+import { chairs } from "#lib/table.fixtures.ts";
 import { seriesAt } from "#lib/series.fixtures.ts";
-import { chairs, LOST_GAME, NOBODY, NULL_GAME, table, WON_GAME } from "#lib/result.fixtures.ts";
+import { LOST_GAME, NOBODY, NULL_GAME, table, WON_GAME } from "#lib/result.fixtures.ts";
 import { words } from "#lib/words.ts";
 import type { Result } from "../routes/(start)/tables.ts";
 

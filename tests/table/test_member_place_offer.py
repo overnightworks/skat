@@ -4,22 +4,20 @@ from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 
 import pytest
-from agents.calling import CallOutcome, ControlOutcome, ControlRowState, EndedCall, InviteRefusal, OfferState
+from agents.calling import BookEntry, CallOutcome, ControlOutcome, ControlRowState, EndedCall, InviteRefusal, OfferState
 from agents.member import INVITATION_SECONDS
 from agents.sharing import Admission
 
 from skat.table.member_place import (
     ENDED_CALL_KEPT,
-    BookEntry,
     CallOffer,
     EndedRow,
     InvitationId,
-    OpenInvitation,
     decide_invite,
     table_offers_of,
 )
 from skat.table.records import HandProgress, SeatHeld
-from tests.support.calls import call_facts, call_offer_of
+from tests.support.calls import call_facts, call_offer_of, open_invitation
 from tests.support.open_chairs import PHASES, REARHAND_SEAT, sent_away
 from tests.support.played_game import after_the_first_game, table_in, with_agents
 from tests.support.seated_tables import ANOTHER_OWNERS_GROUPS
@@ -34,12 +32,12 @@ OTHER_PERSON = "account-someone-else"
 
 def entry_inviting(inviter, *, expires_at=NOW + LASTING, epoch=0):
     table = table_in(HandProgress())
-    return BookEntry(table.id, AGENT, epoch, OpenInvitation("invitation-1", expires_at, OWNER, inviter))
+    invitation = open_invitation(table.id, "invitation-1", expires_at, OWNER, inviter)
+    return BookEntry(epoch=epoch, invitation=invitation)
 
 
 def entry_ended(inviter, outcome, *, at=NOW, epoch=0):
-    table = table_in(HandProgress())
-    return BookEntry(table.id, AGENT, epoch, ended_call=EndedCall(inviter=inviter, outcome=outcome, at=at))
+    return BookEntry(epoch=epoch, ended_call=EndedCall(inviter=inviter, outcome=outcome, at=at))
 
 
 def a_table_with_a_free_chair():
@@ -179,9 +177,8 @@ class TestWhatACallComesTo:
 
     def test_a_seated_agent_is_here_even_when_an_invitation_to_it_stands(self):
         seated = a_table_with_the_owners_agent()
-        entry = BookEntry(
-            seated.id, seated_agent(seated), 0, OpenInvitation("invitation-1", NOW + LASTING, OWNER, VIEWER)
-        )
+        invitation = open_invitation(seated.id, "invitation-1", NOW + LASTING, OWNER, VIEWER)
+        entry = BookEntry(epoch=0, invitation=invitation)
 
         assert call_offer_of(seated_facts(seated), seated, entry, NOW).answer is OfferState.HERE
 
@@ -378,12 +375,7 @@ class TestACallThatEndedWithoutASeatTellsTheCallerWhy:
 
     def test_a_seated_agent_is_here_with_no_outcome(self):
         seated = a_table_with_the_owners_agent()
-        entry = BookEntry(
-            seated.id,
-            seated_agent(seated),
-            0,
-            ended_call=EndedCall(inviter=VIEWER, outcome=CallOutcome.BUSY, at=NOW),
-        )
+        entry = BookEntry(epoch=0, ended_call=EndedCall(inviter=VIEWER, outcome=CallOutcome.BUSY, at=NOW))
 
         assert call_offer_of(seated_facts(seated), seated, entry, NOW) == CallOffer(
             OfferState.HERE, row=ControlRowState.HERE
@@ -391,10 +383,11 @@ class TestACallThatEndedWithoutASeatTellsTheCallerWhy:
 
     def test_a_call_again_is_offered_and_writes_a_new_invitation(self):
         entry = entry_ended(VIEWER, CallOutcome.BUSY)
+        table = a_table_with_a_free_chair()
 
-        written, _ = decide_invite(a_table_with_a_free_chair(), entry, facts(), InvitationId("invitation-2"), NOW)
+        written = decide_invite(table, entry, facts(), InvitationId("invitation-2"), NOW)
 
-        assert written.invitation == OpenInvitation("invitation-2", NOW + LASTING, OWNER, VIEWER)
+        assert written.entry.invitation == open_invitation(table.id, "invitation-2", NOW + LASTING, OWNER, VIEWER)
 
 
 class TestDecidingAnInvite:
@@ -403,26 +396,26 @@ class TestDecidingAnInvite:
 
         written = decide_invite(table, None, facts(), InvitationId("invitation-1"), NOW)
 
-        entry, offer = written
-        assert entry.invitation == OpenInvitation("invitation-1", NOW + LASTING, OWNER, VIEWER)
+        offer = written.invitation
+        assert written.entry.invitation == open_invitation(table.id, "invitation-1", NOW + LASTING, OWNER, VIEWER)
         assert (offer.id, offer.epoch, offer.expires_at) == ("invitation-1", 0, NOW + LASTING)
 
     def test_keeps_the_epoch_of_the_agents_row(self):
         table = a_table_with_a_free_chair()
-        row = BookEntry(table.id, AGENT, 3)
+        row = BookEntry(epoch=3)
 
-        entry, offer = decide_invite(table, row, facts(), InvitationId("invitation-2"), NOW)
+        written = decide_invite(table, row, facts(), InvitationId("invitation-2"), NOW)
 
-        assert (entry.epoch, offer.epoch) == (3, 3)
+        assert (written.entry.epoch, written.invitation.epoch) == (3, 3)
 
     def test_the_viewer_who_invited_already_gets_that_invitation_and_nothing_new(self):
         table = a_table_with_a_free_chair()
         row = entry_inviting(VIEWER, epoch=2)
 
-        entry, offer = decide_invite(table, row, facts(), InvitationId("invitation-2"), NOW)
+        written = decide_invite(table, row, facts(), InvitationId("invitation-2"), NOW)
 
-        assert entry == row
-        assert (offer.id, offer.epoch) == ("invitation-1", 2)
+        assert written.entry == row
+        assert (written.invitation.id, written.invitation.epoch) == ("invitation-1", 2)
 
     @pytest.mark.parametrize(
         "changes",

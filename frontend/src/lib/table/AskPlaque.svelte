@@ -25,7 +25,6 @@
         {#each view.faces as face (face.seat)}
             <span class="face" aria-hidden="true">{face.initial}</span>
         {/each}
-        <!-- eslint-disable-next-line @typescript-eslint/no-unnecessary-template-expression -- a bare {view.text} compiles to a `?? ""` branch no text can take -->
         {`${view.text}`}
         {#if view.waits}
             <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
@@ -36,7 +35,6 @@
             {#each view.waitsFor.faces as face (face.seat)}
                 <span class="face" aria-hidden="true">{face.initial}</span>
             {/each}
-            <!-- eslint-disable-next-line @typescript-eslint/no-unnecessary-template-expression -- a bare {view.waitsFor.text} compiles to a `?? ""` branch no text can take -->
             {`${view.waitsFor.text}`}
             <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
         </span>
@@ -87,7 +85,6 @@
                             <path d="M8 5l11 7-11 7z" />
                         </svg>
                     {/if}
-                    <!-- eslint-disable-next-line @typescript-eslint/no-unnecessary-template-expression -- a bare {button.word} compiles to a `?? ""` branch no word can take -->
                     {`${button.word}`}
                 </button>
             {/each}

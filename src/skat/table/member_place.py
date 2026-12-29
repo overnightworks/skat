@@ -14,7 +14,6 @@ from agents.member import (
     AcceptInvitationRefusal,
     DeclineInvitationArguments,
     DeclineInvitationRefusal,
-    Invitation,
     PlaceRef,
     Standing,
     StandingState,
@@ -33,7 +32,7 @@ from skat.table.rules import (
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Iterable, Mapping, Sequence
+    from collections.abc import Callable, Mapping, Sequence
     from datetime import datetime
 
     from agents.sharing import Admission
@@ -47,14 +46,12 @@ __all__ = [
     "AcceptDecision",
     "AcceptResult",
     "Acceptance",
-    "BookEntry",
     "CallFacts",
     "CallOffer",
     "CallRow",
     "EndedRow",
     "InvitationId",
     "MemberBook",
-    "OpenInvitation",
     "SeatedAccounts",
     "SeatedAgent",
     "SeatedOffer",
@@ -64,7 +61,6 @@ __all__ = [
     "agents_seated_at",
     "agents_told_of_new_seating",
     "agents_told_of_stream",
-    "book_after_send_away",
     "decide_accept",
     "decide_invite",
     "decline_invitation",
@@ -80,8 +76,8 @@ __all__ = [
 ]
 
 
-# How long a book row keeps a call that ended, so the person who called is told how it ended; the row forgets its
-# inviter at the first read after.
+# How long a book row keeps a call that ended, so the person who called is told how it ended: the invitation goes with
+# the call and only its inviter stays, in the entry's ended call, which the row forgets at the first read after.
 ENDED_CALL_KEPT: Final = timedelta(seconds=30)
 
 TABLE_PLACE_KIND: Final = "table"
@@ -89,30 +85,6 @@ TABLE_PLACE_KIND: Final = "table"
 
 class InvitationId(OpaqueId):
     """The id of an invitation."""
-
-
-@dataclass(frozen=True)
-class OpenInvitation:
-    """An invitation as stored, with the owner and inviter it is bound to. It stands until `expires_at` and goes when
-    the call ends; only the inviter stays, in the entry's ended call, until the outcome was told."""
-
-    id: str
-    expires_at: datetime
-    owner_account: str
-    inviter_account: str
-
-
-@dataclass(frozen=True)
-class BookEntry:
-    """The book's row of one agent at one table: the table's epoch for it, and the invitation if one is open or else
-    the call that ended without a seat, which the row keeps until its inviter was told.
-    """
-
-    table_id: TableId
-    agent_account: str
-    epoch: int = 0
-    invitation: OpenInvitation | None = None
-    ended_call: core.EndedCall | None = None
 
 
 @dataclass(frozen=True)
@@ -210,10 +182,10 @@ class Acceptance:
 
 @dataclass(frozen=True)
 class AcceptDecision:
-    """The table and the agent's book row after an accept; a refusal other than stale ends the invitation."""
+    """The table and the agent's book entry after an accept; a refusal other than stale ends the invitation."""
 
     table: TableRecord
-    entry: BookEntry
+    entry: core.BookEntry
     refusal: AcceptInvitationRefusal | None = None
 
 
@@ -228,20 +200,20 @@ class AcceptResult:
 
 
 class MemberBook(Protocol):
-    def locked_book_entry(self, table_id: TableId, agent_account: str) -> BookEntry | None:
-        """The agent's row at the table, locked for the transaction, or None when the book holds none."""
+    def locked_book_entry(self, table_id: TableId, agent_account: str) -> core.BookEntry | None:
+        """The agent's entry at the table, locked for the transaction, or None when the book holds none."""
         ...
 
-    def locked_book_entries_of(self, agent_account: str) -> tuple[BookEntry, ...]:
-        """Every row of the agent, each locked for the transaction, in table id order."""
+    def locked_book_entries_of(self, agent_account: str) -> Mapping[TableId, core.BookEntry]:
+        """Every entry of the agent by table, each locked for the transaction, in table id order."""
         ...
 
-    def locked_book_entries_at(self, table_id: TableId) -> tuple[BookEntry, ...]:
-        """Every row the book holds at the table, each locked for the transaction, in agent account order."""
+    def locked_book_entries_at(self, table_id: TableId) -> Mapping[str, core.BookEntry]:
+        """Every entry the book holds at the table by agent account, each locked for the transaction, in that order."""
         ...
 
-    def save_book_entry(self, entry: BookEntry) -> None:
-        """Write the row, adding it when the book holds none for the pair."""
+    def save_book_entry(self, table_id: TableId, agent_account: str, entry: core.BookEntry) -> None:
+        """Write the pair's entry, adding it when the book holds none."""
         ...
 
     def book_accounts_at(self, table_id: TableId) -> frozenset[str]:
@@ -249,50 +221,19 @@ class MemberBook(Protocol):
         ...
 
 
-def _core_entry(entry: BookEntry) -> core.BookEntry:
-    stored = entry.invitation
-    invitation = (
-        None
-        if stored is None
-        else core.OpenInvitation(
-            id=stored.id,
-            expires_at=stored.expires_at,
-            owner=stored.owner_account,
-            bound_to=entry.table_id.value,
-            inviter=stored.inviter_account,
-        )
-    )
-    return core.BookEntry(epoch=entry.epoch, invitation=invitation, ended_call=entry.ended_call)
-
-
-def _row_of(table_id: TableId, agent_account: str, entry: core.BookEntry) -> BookEntry:
-    invitation = entry.invitation
-    stored = (
-        None
-        if invitation is None
-        else OpenInvitation(invitation.id, invitation.expires_at, invitation.owner, invitation.inviter)
-    )
-    return BookEntry(table_id, agent_account, entry.epoch, stored, entry.ended_call)
-
-
-def ended_by_owner_leaving(entries: Iterable[BookEntry], owner_account: str, now: datetime) -> tuple[BookEntry, ...]:
-    """The entries whose open invitation is bound to the owner, each with that invitation ended as of now with the
-    outcome owner away, to keep for its caller to be told how it ended; the others are left out.
+def ended_by_owner_leaving(
+    entries: Mapping[str, core.BookEntry], owner_account: str, now: datetime
+) -> dict[str, core.BookEntry]:
+    """The entries, by agent account, whose open invitation is bound to the owner, each with that invitation ended as of
+    now with the outcome owner away, to keep for its caller to be told how it ended; the others are left out.
     """
-    ended: list[BookEntry] = []
-    for entry in entries:
-        read = _core_entry(entry)
-        left = core.owner_left(read, now=now)
-        if left is not None and read.invitation is not None and read.invitation.owner == owner_account:
-            ended.append(_row_of(entry.table_id, entry.agent_account, left.entry))
-    return tuple(ended)
-
-
-def _forgotten_when_told(entry: BookEntry, now: datetime) -> BookEntry:
-    """The entry without the call that ended and was kept long enough, so its inviter's id is not kept."""
-    read = _core_entry(entry)
-    forgotten = core.forget_told(read, now=now, told_for=ENDED_CALL_KEPT)
-    return entry if forgotten is read else _row_of(entry.table_id, entry.agent_account, forgotten)
+    return {
+        agent_account: left.entry
+        for agent_account, entry in entries.items()
+        if (left := core.owner_left(entry, now=now)) is not None
+        and entry.invitation is not None
+        and entry.invitation.owner == owner_account
+    }
 
 
 def _agent_of(chair: Chair) -> Occupant | None:
@@ -379,7 +320,7 @@ def _core_call_facts(facts: CallFacts, table: TableRecord) -> core.CallFacts:
     )
 
 
-def _offer_of(facts: CallFacts, table: TableRecord, entry: BookEntry | None, now: datetime) -> core.Offer:
+def _offer_of(facts: CallFacts, table: TableRecord, entry: core.BookEntry | None, now: datetime) -> core.Offer:
     """What the person's call to the agent comes to: for an agent whose chair stores its owner, whether the person may
     send it away; for any other, core's order of refusals, which finds a chair that stores none already there.
     """
@@ -391,7 +332,7 @@ def _offer_of(facts: CallFacts, table: TableRecord, entry: BookEntry | None, now
             viewer_groups=facts.viewer_groups,
             now=now,
         )
-    return core.offer(None if entry is None else _core_entry(entry), _core_call_facts(facts, table), now=now)
+    return core.offer(entry, _core_call_facts(facts, table), now=now)
 
 
 def _seated_offer_of(
@@ -410,15 +351,14 @@ def _seated_offer_of(
     return core.offer(None, seated, now=now)
 
 
-def _call_offer(offer: core.Offer, entry: BookEntry | None, viewer_account: str, now: datetime) -> CallOffer:
+def _call_offer(offer: core.Offer, entry: core.BookEntry | None, viewer_account: str, now: datetime) -> CallOffer:
     """What a call to one agent comes to now, with how long the invitation of an inviting row stands, in whole seconds
     on the same clock, and how the caller's last call ended. The outcome is told wherever the person could call the
     agent again and where only the room, the owner or a person at the table who has not said yes to agents stands in the
     way, which are the three reasons an accept ends a call with.
     """
     ends_in_seconds = None if offer.ends_at is None else math.ceil((offer.ends_at - now).total_seconds())
-    read = None if entry is None else _core_entry(entry)
-    told = core.told_outcome(read, viewer_account, now=now, told_for=ENDED_CALL_KEPT)
+    told = core.told_outcome(entry, viewer_account, now=now, told_for=ENDED_CALL_KEPT)
     return CallOffer(offer.answer, ends_in_seconds, _call_row(offer, told))
 
 
@@ -444,7 +384,7 @@ def _drawn_state(row: CallRow | None) -> core.ControlRowState | None:
 def table_offers_of(
     table: TableRecord,
     calls: Sequence[CallFacts],
-    entries: Sequence[BookEntry | None],
+    entries: Sequence[core.BookEntry | None],
     now: datetime,
     *,
     viewer_account: str,
@@ -522,28 +462,24 @@ def offers_at(
 
 
 def decide_invite(
-    table: TableRecord | None, entry: BookEntry | None, facts: CallFacts, invitation_id: InvitationId, now: datetime
-) -> tuple[BookEntry, Invitation] | core.InviteRefusal | None:
-    """The agent's row with the new invitation, which expires after core's `INVITATION_SECONDS` from `now`, and what
-    the agent is shown of it; or, for a person who already invited the agent, the row as it is; or why core refuses the
-    call; None when no live table is given.
+    table: TableRecord | None,
+    entry: core.BookEntry | None,
+    facts: CallFacts,
+    invitation_id: InvitationId,
+    now: datetime,
+) -> core.Invited | core.InviteRefusal | None:
+    """What core decides about the call at the live table: the agent's entry with the new invitation, which expires
+    after core's `INVITATION_SECONDS` from `now`, and what the agent is shown of it; or, for a person who already
+    invited the agent, the entry as it is; or why core refuses the call; None when no live table is given.
     """
     if table is None:
         return None
-    invited = core.invite(
-        None if entry is None else _core_entry(entry),
-        _core_call_facts(facts, table),
-        invitation_id=invitation_id.value,
-        now=now,
-    )
-    if isinstance(invited, core.InviteRefusal):
-        return invited
-    return _row_of(table.id, facts.agent_account, invited.entry), invited.invitation
+    return core.invite(entry, _core_call_facts(facts, table), invitation_id=invitation_id.value, now=now)
 
 
 def decide_accept(
     table: TableRecord,
-    entry: BookEntry,
+    entry: core.BookEntry,
     agent: Actor,
     owner_account: str | None,
     acceptance: Acceptance,
@@ -567,9 +503,8 @@ def decide_accept(
     if owner_account is None:
         return stale
     seat = free_seat_for(table, agent.account_id)
-    read = _core_entry(entry)
     decided = core.check_accept(
-        read,
+        entry,
         acceptance.arguments,
         core.AcceptFacts(
             lease_owner=owner_account,
@@ -583,10 +518,10 @@ def decide_accept(
     if isinstance(decided, core.AcceptRefused):
         if decided.ended is None:
             return AcceptDecision(table, entry, decided.refusal)
-        return AcceptDecision(table, _row_of(entry.table_id, entry.agent_account, decided.ended.entry), decided.refusal)
+        return AcceptDecision(table, decided.ended.entry, decided.refusal)
     # Core accepts only where a chair is free for the agent.
     sat = sit_with_plans(table, agent, cast("int", seat), new_hand, now, keep_days=acceptance.keep_days).table
-    return AcceptDecision(sat, _row_of(entry.table_id, entry.agent_account, decided.entry))
+    return AcceptDecision(sat, decided.entry)
 
 
 def accept_without_row(accepted: AcceptInvitationArguments, now: datetime) -> AcceptInvitationRefusal:
@@ -604,37 +539,21 @@ def decline_without_row(decline: DeclineInvitationArguments, now: datetime) -> D
     return cast("DeclineInvitationRefusal", core.check_decline(None, decline, now=now))
 
 
-def _decided_decline(
-    entry: BookEntry, decline: DeclineInvitationArguments, now: datetime
-) -> BookEntry | DeclineInvitationRefusal:
-    """The row that keeps the declined invitation closed, for its caller to be told how it ended, or why the decline is
-    not taken; core decides, and a decline seats nobody.
-    """
-    read = _core_entry(entry)
-    decided = core.check_decline(read, decline, now=now)
-    if isinstance(decided, DeclineInvitationRefusal):
-        return decided
-    # Core ends only an open invitation.
-    return _row_of(entry.table_id, entry.agent_account, decided.entry)
-
-
 def decline_invitation(
     transactions: TableTransactions, agent_account: str, decline: DeclineInvitationArguments, now: datetime
 ) -> DeclineInvitationRefusal | None:
-    """End the invitation the agent names as declined, in one transaction under the agent's book row lock, or say why
-    not; a decline seats nobody.
+    """End the invitation the agent names as declined, keeping the call closed for its caller to be told how it ended,
+    in one transaction under the agent's book row lock, or say why not; a decline seats nobody.
     """
     table_id = TableId.parse(decline.place.id) if decline.place.kind == TABLE_PLACE_KIND else None
     if table_id is None:
         return decline_without_row(decline, now)
     with transactions.begin() as transaction:
         entry = transaction.locked_book_entry(table_id, agent_account)
-        if entry is None:
-            return decline_without_row(decline, now)
-        decided = _decided_decline(entry, decline, now)
+        decided = core.check_decline(entry, decline, now=now)
         if isinstance(decided, DeclineInvitationRefusal):
             return decided
-        transaction.save_book_entry(decided)
+        transaction.save_book_entry(table_id, agent_account, decided.entry)
     return None
 
 
@@ -653,7 +572,7 @@ def standing_state_at(table: TableRecord, streaming: Mapping[str, frozenset[str]
 
 
 def standings_among(
-    entries: Iterable[BookEntry],
+    entries: Mapping[TableId, core.BookEntry],
     held: Mapping[TableId, HeldState],
     *,
     serves_view: bool,
@@ -663,17 +582,16 @@ def standings_among(
     invitation it holds no chair at as invited, in table id order; `serves_view` is whether the agent's lease runs,
     which counts for the tables it holds a chair at.
     """
-    read = {entry.table_id: _core_entry(entry) for entry in entries}
     standings = (
         core.standing(
-            read.get(table_id),
+            entries.get(table_id),
             PlaceRef(kind=TABLE_PLACE_KIND, id=table_id.value),
             held=held.get(table_id),
             serves_view=serves_view and table_id in held,
             parent=None,
             now=now,
         )
-        for table_id in sorted(held.keys() | read.keys(), key=lambda table_id: table_id.value)
+        for table_id in sorted(held.keys() | entries.keys(), key=lambda table_id: table_id.value)
     )
     return tuple(standing for standing in standings if standing is not None)
 
@@ -694,10 +612,12 @@ def standings_of(
     """
     with transactions.begin() as transaction:
         entries = transaction.locked_book_entries_of(agent_account)
-        kept = tuple(_forgotten_when_told(entry, now) for entry in entries)
-        for before, after in zip(entries, kept, strict=True):
-            if after != before:
-                transaction.save_book_entry(after)
+        kept = {
+            table_id: core.forget_told(entry, now=now, told_for=ENDED_CALL_KEPT) for table_id, entry in entries.items()
+        }
+        for table_id, entry in kept.items():
+            if entry != entries[table_id]:
+                transaction.save_book_entry(table_id, agent_account, entry)
         read_tables = (transaction.unlocked_table(each.table_id) for each in transaction.tables_of(agent_account))
         held: dict[TableId, HeldState] = {
             table.id: standing_state_at(table, streaming)
@@ -705,13 +625,6 @@ def standings_of(
             if isinstance(table, TableRecord) and seat_of(table, agent_account) is not None
         }
     return standings_among(kept, held, serves_view=serves_view, now=now)
-
-
-def book_after_send_away(entry: BookEntry | None, table_id: TableId, agent_account: str) -> BookEntry:
-    """The agent's row once it was sent away: the epoch raised and any invitation to this table cleared, so an accept
-    of an older epoch is stale and the standing no longer offers the place; a missing row counts as epoch 0.
-    """
-    return _row_of(table_id, agent_account, core.after_send_away(None if entry is None else _core_entry(entry)))
 
 
 def keep_turn_state(

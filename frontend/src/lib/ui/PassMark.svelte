@@ -13,6 +13,5 @@
     >
         <path d="M6 6l12 12M18 6L6 18" />
     </svg>
-    <!-- eslint-disable-next-line @typescript-eslint/no-unnecessary-template-expression -- a bare {words[key]} compiles to a `?? ""` branch no word can take -->
     {`${words["table.pass"]}`}
 </span>

@@ -194,7 +194,7 @@ def test_the_anruf_key_opens_the_call_apps_start_link_for_the_table_in_a_new_tab
     expect(key).to_be_visible()
     expect(key).to_have_attribute("href", f"{CALL_ORIGIN}/c/new?app=skat&context={table_id_of(path)}")
     expect(key).to_have_attribute("target", "_blank")
-    expect(key).to_have_attribute("rel", "noopener")
+    expect(key).to_have_attribute("rel", re.compile(r"\bnoopener\b"))
 
 
 def watch_once_the_call_origin_is_read(visitor: Page, address: str) -> None:

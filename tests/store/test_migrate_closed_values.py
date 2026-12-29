@@ -122,7 +122,9 @@ def test_the_rows_the_releases_before_wrote_stay_and_read_the_same(before_the_up
     ] == [(row["turn_state_stopped"], row["nudge_seats"]) for row in chair_rows()]
     assert read[0][0].progress.give_up == GiveUpAsked(Position.FOREHAND, offer=True)
     assert {
-        (entry.agent_account, control_outcome(entry.ended_call.outcome).value) for _, book in read for entry in book
+        (agent_account, control_outcome(entry.ended_call.outcome).value)
+        for _, book in read
+        for agent_account, entry in book.items()
     } == {(row["agent_account"], row["ended_outcome"]) for row in book_rows()}
 
 

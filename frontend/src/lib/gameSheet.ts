@@ -1,5 +1,6 @@
 import { inDisplayOrder } from "#lib/handOrder.ts";
 import type { SideNames } from "#lib/playView.ts";
+import { nameOrNobody } from "#lib/series.ts";
 import { CHAIRS_PER_TABLE, TRICKS_IN_A_GAME } from "#lib/wire.ts";
 import { listFormat, words } from "#lib/words.ts";
 import type { Card, CardState, Game, GameEnding, GameSheet, Sides } from "../routes/(start)/tables.ts";
@@ -56,7 +57,7 @@ export function gameSheetView(sheet: GameSheet, game: Game | null): GameSheetVie
     const seats = Array.from({ length: CHAIRS_PER_TABLE }, (_, index): SheetSeat => {
         const seat = index + 1;
         const stored = sheet.seat_names[index] ?? null;
-        const name = stored ?? words["table.seriesNameless"];
+        const name = nameOrNobody(stored);
         return { seat, name, typed: stored !== null, initial: name.slice(0, 1) };
     });
     const seatOf = (seat: number): SheetSeat => seats[seat - 1] as SheetSeat;

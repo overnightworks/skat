@@ -15,6 +15,5 @@
             <span class="dot" aria-hidden="true">{initial}</span>
         {/if}
     {/each}
-    <!-- eslint-disable-next-line @typescript-eslint/no-unnecessary-template-expression -- a bare {notice.text} compiles to a `?? ""` branch no sentence can take -->
     <span class="label">{`${notice.text}`}</span>
 </p>
