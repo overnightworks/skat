@@ -1,0 +1,8 @@
+claim_id = "a0112f8406b94629b19f5cc2f7deb76a"
+agent = "Claude df018f00-95ea-4018-bc42-e5d2464c091f"
+role = "builder"
+base = "d4499ea5cf26fb644ff2032b9f7da74e536f8071"
+branch = "claude/issue-1536-pyright-runs-in-its-own-step-outside-mak"
+scope = [".github/workflows/ci.yml", "AGENTS.md", "Makefile", "README.md"]
+opened_commit = "f33768599cdad44c644a059ec12f7c5f3bd9bdd6"
+whole_reason = "The step, the recipe it leaves and the text that names the command change together, or pyright runs twice or the text says something false."
