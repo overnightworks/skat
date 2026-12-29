@@ -220,11 +220,11 @@
 /* The playful set throws the emote from its chair: it flies, bounces on the felt, rests and fades; the calm set lets it
    pop up where it lands. Both keep the time of their motion set. */
 .room[data-motion="verspielt"] .emote {
-    animation: emote-throw 3.23s cubic-bezier(0.3, 0.7, 0.4, 1) both; /* NOSONAR(S9440) data-motion is set only while the device allows motion or the player overrides it */
+    animation: emote-throw 3.23s cubic-bezier(0.3, 0.7, 0.4, 1) both;
 }
 
 .room[data-motion="verspielt"] .emote-trail {
-    animation: emote-trail 3.23s ease-out both; /* NOSONAR(S9440) data-motion is set only while the device allows motion or the player overrides it */
+    animation: emote-trail 3.23s ease-out both;
 }
 
 .room[data-motion="dezent"] .emote {
@@ -397,11 +397,11 @@
 }
 
 .room[data-motion] :is(.decor, button.coaster)[data-beat="odd"] {
-    animation: object-beat-odd var(--beat-seconds) ease-in-out; /* NOSONAR(S9440) data-motion is set only while the device allows motion or the player overrides it */
+    animation: object-beat-odd var(--beat-seconds) ease-in-out;
 }
 
 .room[data-motion] :is(.decor, button.coaster)[data-beat="even"] {
-    animation: object-beat-even var(--beat-seconds) ease-in-out; /* NOSONAR(S9440) data-motion is set only while the device allows motion or the player overrides it */
+    animation: object-beat-even var(--beat-seconds) ease-in-out;
 }
 
 @keyframes object-beat-odd {

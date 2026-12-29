@@ -2800,7 +2800,7 @@ body {
 
 /* Only the deal this page saw moves the cards: a reload or a reconnect shows them still. */
 .room.dealing[data-motion] .deal {
-    animation: deal 0.5s cubic-bezier(0.2, 0.8, 0.25, 1) var(--deal-delay, 0s) both; /* NOSONAR(S9440) data-motion is set only while the device allows motion or the player overrides it */
+    animation: deal 0.5s cubic-bezier(0.2, 0.8, 0.25, 1) var(--deal-delay, 0s) both;
 }
 
 /* A fan's cards fly in units of the card (100 wide), so one distance serves every width. */
@@ -3226,7 +3226,7 @@ body {
 }
 
 .room[data-motion="dezent"] .cowbell {
-    animation-duration: 1.2s; /* NOSONAR(S9440) data-motion is set only while the device allows motion or the player overrides it */
+    animation-duration: 1.2s;
 }
 
 @keyframes cowbell-swing {
@@ -3673,7 +3673,7 @@ body {
 }
 
 .room[data-motion] .chair.turn .tile {
-    animation: breathe 2.4s ease-in-out infinite; /* NOSONAR(S9440) data-motion is set only while the device allows motion or the player overrides it */
+    animation: breathe 2.4s ease-in-out infinite;
 }
 
 @keyframes breathe {
@@ -4125,7 +4125,7 @@ body {
 }
 
 .room[data-motion] .scale .hold {
-    animation: hold-fills var(--hold-time) linear both; /* NOSONAR(S9440) data-motion is set only while the device allows motion or the player overrides it */
+    animation: hold-fills var(--hold-time) linear both;
 }
 
 @keyframes hold-fills {
@@ -4510,7 +4510,7 @@ body {
 }
 
 .room.dealing[data-motion] .own-hand .card {
-    animation: deal-hand 0.5s cubic-bezier(0.2, 0.8, 0.25, 1) calc((var(--step) + 4.5) * 0.06s) both; /* NOSONAR(S9440) data-motion is set only while the device allows motion or the player overrides it */
+    animation: deal-hand 0.5s cubic-bezier(0.2, 0.8, 0.25, 1) calc((var(--step) + 4.5) * 0.06s) both;
 }
 
 @keyframes deal-hand {
@@ -6316,19 +6316,19 @@ body {
 
 /* The result rises, then the gains count up; the sets keep the times of their sounds (the motion sets). */
 .room[data-motion="dezent"] .result.fresh {
-    animation: rise 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.2) both; /* NOSONAR(S9440) data-motion is set only while the device allows motion or the player overrides it */
+    animation: rise 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
 }
 
 .room[data-motion="verspielt"] .result.fresh {
-    animation: rise 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.2) both; /* NOSONAR(S9440) data-motion is set only while the device allows motion or the player overrides it */
+    animation: rise 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
 }
 
 .room[data-motion="dezent"] .result .reck .dl.count {
-    animation: count 0.7s ease-out 0.3s both; /* NOSONAR(S9440) data-motion is set only while the device allows motion or the player overrides it */
+    animation: count 0.7s ease-out 0.3s both;
 }
 
 .room[data-motion="verspielt"] .result .reck .dl.count {
-    animation: count 1.1s ease-out 0.3s both; /* NOSONAR(S9440) data-motion is set only while the device allows motion or the player overrides it */
+    animation: count 1.1s ease-out 0.3s both;
 }
 
 /* The count names only where it starts and ends at the cell's own value: a browser reads a keyframe's var() once, as
@@ -6402,7 +6402,7 @@ body {
 }
 
 .room[data-motion] .confetti i {
-    animation: burst 2.6s cubic-bezier(0.15, 0.75, 0.3, 1) calc(var(--delay) * 1s) both; /* NOSONAR(S9440) data-motion is set only while the device allows motion or the player overrides it */
+    animation: burst 2.6s cubic-bezier(0.15, 0.75, 0.3, 1) calc(var(--delay) * 1s) both;
 }
 
 @keyframes burst {
@@ -9408,7 +9408,7 @@ body {
 }
 
 .room[data-motion="dezent"] .chair[data-moving="chair-taken"] .tile::after {
-    animation: sit-ring 900ms both; /* NOSONAR(S9440) data-motion is set only while the device allows motion or the player overrides it */
+    animation: sit-ring 900ms both;
 }
 
 @keyframes sit-dezent {
@@ -9429,7 +9429,7 @@ body {
 }
 
 .room[data-motion="verspielt"] .chair[data-moving="chair-taken"] .tile::after {
-    animation: sit-ring 1400ms both; /* NOSONAR(S9440) data-motion is set only while the device allows motion or the player overrides it */
+    animation: sit-ring 1400ms both;
 }
 
 @keyframes sit-verspielt {
@@ -9467,7 +9467,7 @@ body {
 /* A chair that stands up or opens fades into its empty seat in the same sets; "verspielt" lets it settle down a little.
    The durations are the set's chairEmptiesSeconds. */
 .room[data-motion="dezent"] .chair:is([data-moving="chair-stood"], [data-moving="chair-opened"]) .tile {
-    animation: empty-dezent 300ms ease-out both; /* NOSONAR(S9440) data-motion is set only while the device allows motion or the player overrides it */
+    animation: empty-dezent 300ms ease-out both;
 }
 
 @keyframes empty-dezent {
