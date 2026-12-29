@@ -283,12 +283,17 @@ class TestTheWakes:
 
 
 class TestWhoIsAwayReachesAnOpenLobby:
-    def test_a_chair_is_away_to_its_owner_exactly_as_to_the_others_before_the_first_deal(self):
+    @pytest.mark.parametrize(
+        ("owner_there", "away"), [(False, True), (True, False)], ids=["nobody there", "owner at the table"]
+    )
+    def test_a_chair_is_away_to_its_owner_exactly_as_to_the_others_before_the_first_deal(self, owner_there, away):
         scene = Scene()
         table_id = scene.open_table(ANNA)
         scene.sit(BEN, table_id, 2)
 
         async def scenario():
+            if owner_there:
+                await scene.presence.subscribe(table_id, ANNA.account_id, lambda: None)
             anna, ben = scene.stream(ANNA), scene.stream(BEN)
             seen = [(await next_mine(anna))[0], (await next_mine(ben))[0]]
             await anna.aclose()
@@ -297,7 +302,7 @@ class TestWhoIsAwayReachesAnOpenLobby:
 
         owners, others = run_on_a_loop_of_its_own(scenario())
 
-        assert (owners["chairs"][0]["is_away"], others["chairs"][0]["is_away"]) == (True, True)
+        assert (owners["chairs"][0]["is_away"], others["chairs"][0]["is_away"]) == (away, away)
 
     def test_another_members_leaving_and_returning_changes_his_chair_and_the_end_of_the_table_in_the_lobby_held_open(
         self,
