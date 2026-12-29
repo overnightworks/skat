@@ -1,8 +1,0 @@
-claim_id = "d6d3974ec98541599ddc0066b35481a7"
-agent = "Claude 0d050a5b-84a3-464c-8e5e-5f60501b5312"
-role = "builder"
-base = "0775dc7c3f5ea9bde6d6f53374a6f7db094d6e87"
-branch = "claude/issue-1545-the-member-book-row-holds-agents-book-en"
-scope = ["src/skat/store/member_book.py", "src/skat/store/tables.py", "src/skat/table/member_place.py", "src/skat/table/send_away.py", "src/skat/table/server_steps.py", "src/skat/table/service.py", "tests"]
-opened_commit = "d689f8a141702ca9277b06382623aadf0d241327"
-whole_reason = "The port's one entry type changes for the core, the store and their callers at once; a part of it would leave two types."
