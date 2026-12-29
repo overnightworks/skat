@@ -1,5 +1,5 @@
 claim_id = "3e54bad034a74b8ab8b7997809dc6277"
-agent = "Claude 0d050a5b-84a3-464c-8e5e-5f60501b5312"
+agent = "Claude df018f00-95ea-4018-bc42-e5d2464c091f"
 role = "builder"
 base = "c65fb0cb3cf0e39bb8c3de8428311b05f50afc93"
 branch = "claude/issue-1554-x1-klassik-and-strandbar-are-variants-of"
