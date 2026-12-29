@@ -1,0 +1,8 @@
+claim_id = "fa7d58f19a754bf28dea20c9e19e296e"
+agent = "Claude 0d050a5b-84a3-464c-8e5e-5f60501b5312"
+role = "builder"
+base = "0775dc7c3f5ea9bde6d6f53374a6f7db094d6e87"
+branch = "claude/issue-1547-a-moment-on-the-table-ends-without-askin"
+scope = ["frontend/src/lib/table/dealMoments.svelte.test.ts", "frontend/src/lib/table/dealMoments.svelte.ts", "frontend/src/lib/table/moments.test.ts", "frontend/src/lib/table/moments.ts"]
+opened_commit = "62c80e6646a7a2415e28544018bef0a9dd70bb02"
+whole_reason = "The way a play ends and its one borrowed use change together."
