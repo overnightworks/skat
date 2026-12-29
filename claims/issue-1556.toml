@@ -1,0 +1,8 @@
+claim_id = "f3cd2360e80446078aa03f1e592eca9b"
+agent = "Claude 0d050a5b-84a3-464c-8e5e-5f60501b5312"
+role = "builder"
+base = "d4499ea5cf26fb644ff2032b9f7da74e536f8071"
+branch = "claude/issue-1556-the-19-nosonar-comments-that-need-no-exc"
+scope = ["README.md", "frontend/src/lib/reactions.css", "frontend/src/lib/start.css", "src/skat/web/presence.py", "src/skat/web/settings.py", "tests"]
+opened_commit = "389523cb0aedc555a1303002c7a1afe2d5409fb9"
+whole_reason = "One kind of comment goes in one pull request, whose Sonar analysis is the one proof for all of them."
