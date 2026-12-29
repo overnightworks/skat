@@ -115,13 +115,13 @@ def _root_file(file: Path, media_type: str) -> Callable[[], Response]:
 
 
 def create_router(
-    pages: BuiltPages, database_ready: Callable[[], Awaitable[bool]], pod_alive: Callable[[], bool]
+    pages: BuiltPages, database_ready: Callable[[], Awaitable[bool]] | None, pod_alive: Callable[[], bool]
 ) -> APIRouter:
     router = APIRouter()
 
     @router.api_route(HEALTH_PATH, methods=READ_METHODS, openapi_extra=excluded(Exclusion.READINESS_PROBE))
     async def health() -> JSONResponse:
-        if await database_ready():
+        if database_ready is None or await database_ready():
             return JSONResponse({"status": "ok"})
         return JSONResponse({"status": "unavailable"}, status_code=HTTPStatus.SERVICE_UNAVAILABLE)
 

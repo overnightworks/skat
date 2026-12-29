@@ -22,7 +22,7 @@ WARNING_ENTRY = [
 
 
 def run_host(entry: list[str]) -> tuple[int, list[LogLine]]:
-    finished = subprocess.run(  # noqa: S603 - the interpreter running the tests, with fixed arguments
+    finished = subprocess.run(
         [sys.executable, *entry],
         env={"PATH": os.environ["PATH"], "PYTHONPATH": str(SOURCE_ROOT)},
         capture_output=True,

@@ -34,6 +34,7 @@ from typing import TYPE_CHECKING, Final
 import anyio.from_thread
 import structlog
 from agents.mcp_server import PersonRequest, PersonTool
+from agents.mcp_server.resources import MemberResources
 from agents.member import (
     ACCEPT_INVITATION_TOOL,
     DECLINE_INVITATION_TOOL,
@@ -83,7 +84,6 @@ if TYPE_CHECKING:
 
     from agents.mcp_server import Caller
     from agents.mcp_server.listen import ResourceChanges
-    from agents.mcp_server.resources import MemberResources
     from agents.tools import JsonObject
 
     from skat.engine.cards import Card
@@ -280,7 +280,7 @@ class _Standing:
     ask: AskAnswer | None
 
 
-class MemberStandings:
+class MemberStandings(MemberResources):
     """What an agent reads: its standing at the tables and the view of each table it sits at, and nothing for a token
     without agent facts.
     """
@@ -289,7 +289,7 @@ class MemberStandings:
         self._tables = tables
         self._presence = presence
 
-    async def current(  # NOSONAR(S7503) MemberResources is async
+    async def current(
         self,
         caller: Caller,
     ) -> Collection[str]:
@@ -297,9 +297,7 @@ class MemberStandings:
             return ()
         return _listed(await self._standings(caller.principal))
 
-    async def read(  # NOSONAR(S7503) MemberResources is async
-        self, caller: Caller, uri: str
-    ) -> MemberStanding | PlaceWindow | PlaceView | None:
+    async def read(self, caller: Caller, uri: str) -> MemberStanding | PlaceWindow | PlaceView | None:
         if not caller.agent_account:
             return None
         principal = caller.principal

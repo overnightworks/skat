@@ -16,6 +16,7 @@ from skat.web.streams import (
     SourceMessage,
     StreamEvent,
     StreamKind,
+    StreamSource,
     event_stream_response,
     messages_with_end_log,
     session_admission,
@@ -188,7 +189,7 @@ def _standing_at(
     )
 
 
-class _TopicHoldingSource(ABC):
+class _TopicHoldingSource(StreamSource, ABC):
     """A source of tables woken by one account's topic and the topics of the tables it lists.
 
     Every read swaps the registration for one that holds the topics it names, on the event loop's thread and with no
@@ -220,7 +221,7 @@ class _TopicHoldingSource(ABC):
         self._registration: Registration | None = None
         self._read_stood_on: tuple[_TableStanding, ...] | None = None
 
-    async def open(self, wake: Callable[[], None]) -> None:  # NOSONAR(S7503) StreamSource.open is async
+    async def open(self, wake: Callable[[], None]) -> None:
         self._wake = wake
         self._registration = self._wakes.register([AccountTopic(self._account_id), *self._standing], wake)
 
@@ -230,7 +231,7 @@ class _TopicHoldingSource(ABC):
         seats = await self._leased_seats(listed, present.agents)
         return _standing_at(listed, present, seats) != self._read_stood_on
 
-    async def close(self) -> None:  # NOSONAR(S7503) StreamSource.close is async
+    async def close(self) -> None:
         self._wakes.unregister(narrowing.present(self._registration))
 
     @abstractmethod
