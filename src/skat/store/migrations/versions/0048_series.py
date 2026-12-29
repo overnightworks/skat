@@ -24,7 +24,6 @@ OPTION_COLUMNS = (
     "ramsch_pushing",
     "ramsch_grand_hand",
 )
-OPTIONS = ", ".join(OPTION_COLUMNS)
 MOVED_COLUMNS = (
     "series_length",
     "series_deals",
@@ -142,16 +141,24 @@ def _backfill_series() -> None:
     """One row per series that a table's pointer or a game names: the current series takes everything `tables` holds,
     an earlier one the length and options that were fixed for the table.
     """
-    from_tables = ", ".join(f"t.{column}" for column in OPTION_COLUMNS)
     op.execute(
-        "INSERT INTO series (table_id, number, length, deals, ended_early, end_proposer, end_accepter,"  # noqa: S608 - only this revision's fixed column names reach this text
-        f" {OPTIONS}, bock_rounds, ramsch_round_games)"
+        "INSERT INTO series (table_id, number, length, deals, ended_early, end_proposer, end_accepter,"
+        " show_running_points, kontra_sayer, kontra_reach, kontra_deadline, bock_triggers, bock_overlap,"
+        " ramsch_occasion, ramsch_scoring, ramsch_jungfrau, ramsch_durchmarsch, ramsch_pushing, ramsch_grand_hand,"
+        " bock_rounds, ramsch_round_games)"
         " SELECT t.id, t.series_number, t.series_length, t.series_deals, t.series_ended_early, t.series_end_proposer,"
-        f" t.series_end_accepter, {from_tables}, t.bock_rounds, t.ramsch_round_games FROM tables t"
+        " t.series_end_accepter, t.show_running_points, t.kontra_sayer, t.kontra_reach, t.kontra_deadline,"
+        " t.bock_triggers, t.bock_overlap, t.ramsch_occasion, t.ramsch_scoring, t.ramsch_jungfrau,"
+        " t.ramsch_durchmarsch, t.ramsch_pushing, t.ramsch_grand_hand, t.bock_rounds, t.ramsch_round_games"
+        " FROM tables t"
     )
     op.execute(
-        f"INSERT INTO series (table_id, number, length, deals, {OPTIONS})"  # noqa: S608 - only this revision's fixed column names reach this text
-        f" SELECT t.id, played.series_number, t.series_length, t.series_length, {from_tables}"
+        "INSERT INTO series (table_id, number, length, deals, show_running_points, kontra_sayer, kontra_reach,"
+        " kontra_deadline, bock_triggers, bock_overlap, ramsch_occasion, ramsch_scoring, ramsch_jungfrau,"
+        " ramsch_durchmarsch, ramsch_pushing, ramsch_grand_hand)"
+        " SELECT t.id, played.series_number, t.series_length, t.series_length, t.show_running_points,"
+        " t.kontra_sayer, t.kontra_reach, t.kontra_deadline, t.bock_triggers, t.bock_overlap, t.ramsch_occasion,"
+        " t.ramsch_scoring, t.ramsch_jungfrau, t.ramsch_durchmarsch, t.ramsch_pushing, t.ramsch_grand_hand"
         " FROM tables t JOIN (SELECT DISTINCT table_id, series_number FROM game_list) played ON played.table_id = t.id"
         " WHERE NOT EXISTS (SELECT 1 FROM series s WHERE s.table_id = t.id AND s.number = played.series_number)"
     )

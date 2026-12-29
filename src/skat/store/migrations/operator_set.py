@@ -4,6 +4,7 @@ import secrets
 from typing import TYPE_CHECKING
 
 import sqlalchemy as sa
+from sqlalchemy.dialects import postgresql
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -13,12 +14,19 @@ def install_operator_set(connection: sa.Connection, account_id: str, name: str, 
     """Insert the set `name` of `account_id` with the option columns `options` names, or replace those columns on the
     set it already holds, keeping its id. A column the revision does not name is none of its business.
     """
-    columns = ", ".join(options)
-    values = ", ".join(f":{column}" for column in options)
-    replacements = ", ".join(f"{column} = EXCLUDED.{column}" for column in options)
-    statement = sa.text(
-        f"INSERT INTO rule_sets (id, owner_account, name, {columns}) "  # noqa: S608 - only a revision's fixed column names reach this text
-        f"VALUES (:id, :owner_account, :name, {values}) "
-        f"ON CONFLICT (owner_account, name) DO UPDATE SET {replacements}"
+    rule_sets = sa.table(
+        "rule_sets",
+        sa.column("id"),
+        sa.column("owner_account"),
+        sa.column("name"),
+        *(sa.column(each, sa.types.NullType) for each in options),
     )
-    connection.execute(statement, {"id": secrets.token_hex(16), "owner_account": account_id, "name": name, **options})
+    insert = postgresql.insert(rule_sets).values(
+        id=secrets.token_hex(16), owner_account=account_id, name=name, **options
+    )
+    connection.execute(
+        insert.on_conflict_do_update(
+            index_elements=[rule_sets.c.owner_account, rule_sets.c.name],
+            set_={column: insert.excluded[column] for column in options},
+        )
+    )
