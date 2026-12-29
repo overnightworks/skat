@@ -41,10 +41,14 @@ describe("summaryScene", () => {
         expect(summary).toMatchObject({
             name: words["game.handName"]({ game: words["game.herz"] }),
             sign: "herz",
-            declarer: words["table.playsValue"]({ name: "player 2", value: String(DECLARER_BID) }),
+            declarer: { name: "player 2" },
             kontra: null,
             ramsch: null,
         });
+        const { declarer } = summary ?? {};
+        expect([declarer?.before, declarer?.name, declarer?.after].join("")).toBe(
+            words["table.playsValue"]({ name: "player 2", value: String(DECLARER_BID) }),
+        );
     });
 
     it("reads the level a refusal demands instead of the announcement", () => {

@@ -1,4 +1,5 @@
 import { handWaits } from "#lib/openChair.ts";
+import { namedSentence, type NamedSentence } from "#lib/table/namedSentence.ts";
 import { words } from "#lib/words.ts";
 import {
     declarerStage,
@@ -87,13 +88,17 @@ export function decidingMarks(declaring: Declaring, seat: number, justWon: boole
 // The wait that the others see: the picked stage reads as the discarding, because to them it is the same wait.
 // While the hand waits for a sitter every viewer, the declarer too, reads the value over the wait.
 export type DecidingPlaque =
-    { kind: "won"; text: string } | { kind: "choosing" | "discarding" | "waiting"; bid: string; line: string };
+    | { kind: "won"; declared: NamedSentence }
+    | { kind: "choosing" | "discarding"; bid: string; line: NamedSentence }
+    | { kind: "waiting"; bid: string; line: string };
 
 // Who plays the game at which bid; none while the declarer's chair is open or no bid is declared.
-export function declarerAndBid(table: Table): string | null {
+export function namedDeclarerAndBid(table: Table): NamedSentence | null {
     const value = table.hand?.auction.declared?.value;
     const name = table.chairs.find((chair) => chair.seat === table.hand?.declaring?.declarer_seat)?.occupant_name;
-    return value === undefined || !name ? null : words["table.playsValue"]({ name, value: String(value) });
+    return value === undefined || !name
+        ? null
+        : namedSentence((gaps) => words["table.playsValue"]({ ...gaps, value: String(value) }), name);
 }
 
 // What the plaque says to an opponent or a watcher; the declarer's own view keeps the value alone.
@@ -101,14 +106,14 @@ export function decidingPlaque(table: Table, justWon: boolean): DecidingPlaque |
     const declaring = table.hand?.declaring;
     const value = table.hand?.auction.declared?.value;
     const name = table.chairs.find((chair) => chair.seat === declaring?.declarer_seat)?.occupant_name;
-    const declarerLine = declarerAndBid(table);
+    const declared = namedDeclarerAndBid(table);
     if (!declaring || declaring.stage === "declared" || value === undefined) return null;
     const bid = words["table.bidValue"]({ value: String(value) });
     if (handWaits(table.hand)) return { kind: "waiting", bid, line: words["table.waitingForPlayers"] };
-    if (declarerStage(table) !== null || !name || declarerLine === null) return null;
-    if (declaring.stage === "choosing" && justWon) return { kind: "won", text: declarerLine };
+    if (declarerStage(table) !== null || !name || declared === null) return null;
+    if (declaring.stage === "choosing" && justWon) return { kind: "won", declared };
     const kind = declaring.stage === "choosing" ? "choosing" : "discarding";
-    return { kind, bid, line: words[kind === "choosing" ? "table.chooses" : "table.discards"]({ name }) };
+    return { kind, bid, line: namedSentence(words[kind === "choosing" ? "table.chooses" : "table.discards"], name) };
 }
 
 // The name the plaque waits for: the player on turn while they are away.

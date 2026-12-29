@@ -1,5 +1,6 @@
 <script lang="ts">
     import type { RamschPlaque } from "#lib/ramschView.ts";
+    import { sentenceText } from "#lib/table/namedSentence.ts";
     import { words } from "#lib/words.ts";
 
     const { plaque }: { plaque: RamschPlaque } = $props();
@@ -17,7 +18,7 @@
     {/if}
     {#if plaque.acting !== null}
         <span class="game">
-            {`${plaque.acting}`}
+            {`${sentenceText(plaque.acting)}`}
             <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
         </span>
     {/if}

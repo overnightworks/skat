@@ -1,10 +1,16 @@
 import { handWaits } from "#lib/openChair.ts";
+import { namedSentence, type NamedSentence } from "#lib/table/namedSentence.ts";
 import { words } from "#lib/words.ts";
 import type { Chair, Playing, Pushing, Table } from "../routes/(start)/tables.ts";
 
 // What the plaque of a Ramsch adds to its name: the pushes with the factor the answer sends, who acts while the stage
 // runs, and whether the hand waits for a player to sit down.
-export type RamschPlaque = { pushes: string | null; factor: string | null; acting: string | null; waiting: boolean };
+export type RamschPlaque = {
+    pushes: string | null;
+    factor: string | null;
+    acting: NamedSentence | null;
+    waiting: boolean;
+};
 export type RamschMarks = { turn: boolean; thinks: boolean; pushed: boolean };
 
 function chairOf(chairs: readonly Chair[], seat: number): Chair {
@@ -12,9 +18,9 @@ function chairOf(chairs: readonly Chair[], seat: number): Chair {
     return chairs.find((chair) => chair.seat === seat) as Chair;
 }
 
-function actingWords(chairs: readonly Chair[], stage: Pushing): string {
+function actingWords(chairs: readonly Chair[], stage: Pushing): NamedSentence {
     const sentence = stage.stage === "choosing" ? words["table.chooses"] : words["table.discards"];
-    return sentence({ name: chairOf(chairs, stage.turn_seat).occupant_name as string });
+    return namedSentence(sentence, chairOf(chairs, stage.turn_seat).occupant_name as string);
 }
 
 // The plaque of the Ramsch a hand plays, from its third pass to its result; the factor is read from the answer.

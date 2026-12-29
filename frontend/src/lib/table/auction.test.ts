@@ -6,6 +6,7 @@ import { language, words } from "#lib/words.ts";
 import type { Auction, AuctionWord, Declaring, Hand, Table } from "../../routes/(start)/tables.ts";
 import { auctionOf, chairAuction, declaringPlaqueOf, type BidStrip } from "./auction.ts";
 import { chairScenes } from "./chairs.ts";
+import { namedSentence } from "./namedSentence.ts";
 import type { ChairScene } from "./scene.ts";
 
 const kitWords = await loadKitWords(language);
@@ -305,21 +306,23 @@ describe("what the badge says while the declarer decides", () => {
         const choosing = declaringAs(declaringAt("choosing"), REARHAND);
 
         expect(declaringPlaqueOf(choosing, true)).toEqual({
-            line: words["table.playsValue"]({ name: "player 2", value: String(BID_WON) }),
+            line: namedSentence((gaps) => words["table.playsValue"]({ ...gaps, value: String(BID_WON) }), "player 2"),
             bid: null,
         });
         expect(declaringPlaqueOf(choosing, false)).toEqual({
-            line: words["table.chooses"]({ name: "player 2" }),
+            line: namedSentence(words["table.chooses"], "player 2"),
             bid,
         });
     });
 
-    it.each([
-        { stage: "picked", line: words["table.discards"]({ name: "player 2" }) },
-        { stage: "discarding", line: words["table.discards"]({ name: "player 2" }) },
-    ] as const)("tells a watcher who discards at the bid at stage $stage", ({ stage, line }) => {
-        expect(declaringPlaqueOf(declaringAs(declaringAt(stage)), false)).toEqual({ line, bid });
-    });
+    it.each([{ stage: "picked" }, { stage: "discarding" }] as const)(
+        "tells a watcher who discards at the bid at stage $stage",
+        ({ stage }) => {
+            const line = namedSentence(words["table.discards"], "player 2");
+
+            expect(declaringPlaqueOf(declaringAs(declaringAt(stage)), false)).toEqual({ line, bid });
+        },
+    );
 
     it("tells the declarer the bid alone, at the moment the auction ended too", () => {
         const own = declaringAs(declaringAt("choosing"), MIDDLEHAND);

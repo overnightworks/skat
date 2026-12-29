@@ -81,7 +81,7 @@ def ramsch_options(rule: str, grand_hand: str) -> dict[str, Any]:
 class RamschStageTable(TableViews):
     """A table with Ramsch and pushing opened through the API, three browsers at its chairs and one watching; the
     stage is stepped through the API and every page is read as a person reads it. With an agent, it sits at the third
-    chair instead of the third person and passes through its tool.
+    chair instead of the third person and passes through its tool. `names` are the people's, in seat order.
     """
 
     def __init__(
@@ -96,9 +96,10 @@ class RamschStageTable(TableViews):
         grand_hand: str = "off",
         agent: McpAgent | None = None,
         console: bool = True,
+        names: tuple[str, str, str] = ("anna", "ben", "cleo"),
     ) -> None:
         self.agent = agent
-        seated = ("anna", "ben") if agent else ("anna", "ben", "cleo")
+        seated = names[:2] if agent else names
         people = {
             username: record_page_errors(open_person(username=username, **form_factor), page_errors, console=console)
             for username in (*seated, "dora")
