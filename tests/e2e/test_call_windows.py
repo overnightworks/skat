@@ -147,7 +147,7 @@ MARK_THE_RINGS = f"""table => {{
 }}"""
 # What the header's badge says, read word by word: a name in it stands on one line and may be cut at its end, where an
 # ellipsis says so, and every other word, number and the points' bar stands whole in the badge and in each box that
-# clips it.
+# clips it. A word parted from a name keeps a visible gap to it.
 BADGE_FAULTS = """(badge, names) => {
     const holds = (box, inner) => inner.left >= box.left - 1 && inner.right <= box.right + 1
         && (inner.top + inner.bottom) / 2 >= box.top && (inner.top + inner.bottom) / 2 <= box.bottom
@@ -193,6 +193,17 @@ BADGE_FAULTS = """(badge, names) => {
     }
     for (const bar of badge.querySelectorAll('.track')) {
         if (!boxes(bar).every(box => holds(box, bar.getBoundingClientRect()))) faults.push('the points bar is cut')
+    }
+    for (const name of badge.querySelectorAll('.named > span')) {
+        const after = name.nextSibling
+        const at = after?.textContent.search(/\\S/)
+        if (!(at > 0)) continue
+        const range = document.createRange()
+        range.setStart(after, at)
+        range.setEnd(after, at + 1)
+        if (range.getBoundingClientRect().left - name.getBoundingClientRect().right < 1) {
+            faults.push(`${name.textContent} runs into the word after it`)
+        }
     }
     return faults
 }"""
