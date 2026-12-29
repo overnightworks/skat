@@ -4,13 +4,14 @@ from types import MappingProxyType
 from typing import TYPE_CHECKING, Final
 
 from skat.engine.cards import DECK, Card
+from skat.engine.declaration import SKAT_SIZE
 
 if TYPE_CHECKING:
     import random
     from collections.abc import Mapping
 
 SEATS: Final = (1, 2, 3)
-_PACKETS: Final = (3, 2, 4, 3)
+_PACKETS: Final = (3, SKAT_SIZE, 4, 3)
 
 
 class Position(Enum):
