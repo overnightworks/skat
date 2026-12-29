@@ -283,6 +283,22 @@ class TestTheWakes:
 
 
 class TestWhoIsAwayReachesAnOpenLobby:
+    def test_a_chair_is_away_to_its_owner_exactly_as_to_the_others_before_the_first_deal(self):
+        scene = Scene()
+        table_id = scene.open_table(ANNA)
+        scene.sit(BEN, table_id, 2)
+
+        async def scenario():
+            anna, ben = scene.stream(ANNA), scene.stream(BEN)
+            seen = [(await next_mine(anna))[0], (await next_mine(ben))[0]]
+            await anna.aclose()
+            await ben.aclose()
+            return seen
+
+        owners, others = run_on_a_loop_of_its_own(scenario())
+
+        assert (owners["chairs"][0]["is_away"], others["chairs"][0]["is_away"]) == (True, True)
+
     def test_another_members_leaving_and_returning_changes_his_chair_and_the_end_of_the_table_in_the_lobby_held_open(
         self,
     ):
@@ -307,9 +323,9 @@ class TestWhoIsAwayReachesAnOpenLobby:
         nobody, returned, left = run_on_a_loop_of_its_own(scenario())
 
         assert (view(nobody), view(returned), view(left)) == (
-            ([False, True, True], False),
-            ([False, False, True], True),
-            ([False, True, True], False),
+            ([True, True, True], False),
+            ([True, False, True], True),
+            ([True, True, True], False),
         )
 
 

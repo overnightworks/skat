@@ -286,7 +286,7 @@ def _entry_of(
                 is_mine=chair.is_mine,
                 ready=chair.ready,
                 total=chair.total,
-                is_away=chair.is_away,
+                is_away=_is_away(table.chairs[chair.seat - 1], present),
                 is_turn=chair.seat == turn_seat,
                 hold_seconds_left=_hold_left_of(table.chairs[chair.seat - 1], table, present, holds),
                 turn_state=chair.turn_state,
@@ -322,13 +322,18 @@ def _open_entry_of(
                 seat=chair.seat,
                 occupant_name=None if chair.occupant is None else chair.occupant.display_name,
                 occupant_kind=None if chair.occupant is None else chair.occupant.kind,
-                is_away=chair.occupant is not None and chair.occupant.account_id not in present,
+                is_away=_is_away(chair, present),
                 hold_seconds_left=_hold_left_of(chair, table, present, holds),
                 turn_state=turn_state_view_of(chair.turn_state, now),
             )
             for chair in table.chairs
         ),
     )
+
+
+def _is_away(chair: Chair, present: frozenset[str]) -> bool:
+    """Whoever reads the lobby is at no table by reading it, so the own chair is judged as every other."""
+    return chair.occupant is not None and chair.occupant.account_id not in present
 
 
 def _hold_left_of(chair: Chair, table: TableRecord, present: frozenset[str], holds: Mapping[str, int]) -> int | None:
