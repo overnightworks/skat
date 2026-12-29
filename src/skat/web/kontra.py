@@ -1,6 +1,6 @@
 from typing import TYPE_CHECKING, Final
 
-from skat.engine.kontra import Word  # noqa: TC001 - pydantic reads the field type at runtime
+from skat.engine.kontra import Word
 from skat.table.kontra import SAY_KONTRA, KontraCommand
 from skat.web.command_routes import command_route, command_router
 from skat.web.mcp import SAY_KONTRA_MARK, SAY_NO_WORD_MARK

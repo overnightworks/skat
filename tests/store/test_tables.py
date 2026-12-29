@@ -373,7 +373,7 @@ class TestHand:
     def dealing(self, engine):
         return TableService(
             PostgresTableTransactions(engine),
-            random_source=random.Random(8),  # noqa: S311 - a seeded source makes the deal reproducible
+            random_source=random.Random(8),
         )
 
     # a method of this class on its own engine
@@ -473,7 +473,7 @@ class TestHand:
         dealing.sit(VISITOR, SitDown("command-ben", table_id, 2), streaming())
         failing = TableService(
             FaultyTableTransactions(PostgresTableTransactions(engine), receipt_failure=ConnectionError("lost")),
-            random_source=random.Random(8),  # noqa: S311 - a seeded source makes the deal reproducible
+            random_source=random.Random(8),
         )
 
         sitting = SitDown("command-cleo", table_id, 3)

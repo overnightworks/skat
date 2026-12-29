@@ -151,7 +151,7 @@ class AuctionDeclaredAnswer(BaseModel):
 
 class PlanKind(StrEnum):
     LIMIT = "limit"
-    PASS = "pass"  # noqa: S105 - the word for dropping out of the auction and no password
+    PASS = "pass"
     JUMP = "jump"
 
 

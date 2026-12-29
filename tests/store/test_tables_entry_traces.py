@@ -19,7 +19,7 @@ TRACE = "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01"
 
 @pytest.fixture
 def traced(transactions):
-    return TableService(transactions, random_source=random.Random(8)).with_trace(lambda: TRACE)  # noqa: S311 - seeded
+    return TableService(transactions, random_source=random.Random(8)).with_trace(lambda: TRACE)
 
 
 def test_a_commit_stores_its_trace_with_the_version_and_the_step_it_wrote(traced, transactions):

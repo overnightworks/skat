@@ -70,7 +70,7 @@ class Scene(ServiceScene):
         self.service = TableService(
             self.store,
             new_table_id=lambda: TableId(f"{next(numbers):032x}"),
-            random_source=random.Random(seed),  # noqa: S311 - a seeded source makes the deal reproducible
+            random_source=random.Random(seed),
             now=lambda: START,
         ).with_view_signal(self._record_signal)
         self.signals = []

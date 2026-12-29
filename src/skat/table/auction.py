@@ -36,7 +36,7 @@ AUCTION_STEP_COMMAND: Final = "auction-step"
 class AuctionAction(StrEnum):
     BID = "bid"
     HOLD = "hold"
-    PASS = "pass"  # noqa: S105 - the word for dropping out of the auction and no password
+    PASS = "pass"
     PLAY = "play"
 
 

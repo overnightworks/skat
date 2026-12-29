@@ -35,7 +35,7 @@ class Scene(ServiceScene):
         self.now = START
         self.service = TableService(
             self.store,
-            random_source=random.Random(1),  # noqa: S311 - seeded for a known deal
+            random_source=random.Random(1),
             now=lambda: self.now,
         )
         self.table_id = seated_table(
