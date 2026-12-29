@@ -74,13 +74,14 @@ def test_a_stream_whose_process_goes_while_it_is_read_fails_with_its_exit_status
     cookie, _ = fresh_pods.member()
     path = fresh_pods.events_path(fresh_pods.table_opened_by(fresh_pods.first, cookie))
 
-    with (
-        pytest.raises(httpx2.RemoteProtocolError) as lost,
-        fresh_pods.second.event_stream(path, within_seconds=WITHIN_SECONDS, cookie=cookie) as events,
-    ):
-        next(events)
-        fresh_pods.second.kill()
-        list(events)
+    def read_on_after_the_kill() -> None:
+        with fresh_pods.second.event_stream(path, within_seconds=WITHIN_SECONDS, cookie=cookie) as events:
+            next(events)
+            fresh_pods.second.kill()
+            list(events)
+
+    with pytest.raises(httpx2.RemoteProtocolError) as lost:
+        read_on_after_the_kill()
 
     assert f"exit status {-signal.SIGKILL}" in the_note_on(lost)
 
